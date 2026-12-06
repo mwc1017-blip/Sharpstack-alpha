@@ -16,28 +16,28 @@
    "sharpe_independent": 1.051131701754454,
    "psr0_engine": 0.9942104860498628,
    "psr0_independent": 0.994210081680405,
-   "dsr_engine": 0.39373523628131835
+   "dsr_engine": 0.9241892352447894
   },
   "tsmom_btc": {
    "sharpe_engine": 1.1375909792108827,
    "sharpe_independent": 1.1375910517060142,
    "psr0_engine": 0.9974780788009463,
    "psr0_independent": 0.997478252243899,
-   "dsr_engine": 0.47466123951033745
+   "dsr_engine": 0.9539717740223607
   },
   "xs_mom": {
    "sharpe_engine": 0.8510882596966491,
    "sharpe_independent": 0.8510882680235204,
    "psr0_engine": 0.9810077925912781,
    "psr0_independent": 0.9810078519760707,
-   "dsr_engine": 0.22321526164729916
+   "dsr_engine": 0.8334028434822055
   },
   "xs_rev": {
    "sharpe_engine": 0.09330341325226453,
    "sharpe_independent": 0.09330344360606634,
    "psr0_engine": 0.5896573379348367,
    "psr0_independent": 0.5896572818929846,
-   "dsr_engine": 0.004667408643968696
+   "dsr_engine": 0.19033054996906962
   }
  },
  "dsr_by_bar": {

@@ -1,5 +1,5 @@
 {
- "run_id": "89721be11f67eacb",
+ "run_id": "1a0380f77daf8eff",
  "latest_bar": "2026-12-04",
  "trials": 60,
  "trials_this_run": 60,
@@ -65,7 +65,10 @@
    "2025-12-01"
   ]
  ],
- "expected_max_sr_null_ann": 1.1633744644221606,
+ "expected_max_sr_null_ann": 0.4541779618152922,
+ "expected_max_excess_sr_null_ann": 0.533488610391728,
+ "expected_max_sr_v1_bailey_ann": 1.1633744644221606,
+ "gates_version": 2,
  "families": {
   "breakout": {
    "oos": {
@@ -96,7 +99,10 @@
     "max_drawdown": 0.5435087042750573,
     "psr_vs_0": 0.989723823497562
    },
-   "dsr": 0.39373523628131835,
+   "dsr": 0.9241892352447894,
+   "dsr_v1_bailey": 0.39373523628131835,
+   "excess_sharpe_vs_benchmark": -0.15444319836240614,
+   "excess_dsr": 0.04740794072969934,
    "random_k_percentile": 1.0,
    "picks": [
     {
@@ -2344,7 +2350,8 @@
    "excess_vs_btc_pvalue": 0.6773226773226774,
    "verdict": "rejected",
    "reasons": [
-    "DSR_BELOW_MIN"
+    "DSR_BELOW_MIN",
+    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN"
    ]
   },
   "tsmom_btc": {
@@ -2376,7 +2383,10 @@
     "max_drawdown": 0.6035801288428281,
     "psr_vs_0": 0.9954998835167574
    },
-   "dsr": 0.47466123951033745,
+   "dsr": 0.9539717740223607,
+   "dsr_v1_bailey": 0.47466123951033745,
+   "excess_sharpe_vs_benchmark": -0.29557764094993305,
+   "excess_dsr": 0.023576098405156787,
    "random_k_percentile": null,
    "picks": [
     {
@@ -4624,7 +4634,7 @@
    "excess_vs_btc_pvalue": 0.8411588411588412,
    "verdict": "rejected",
    "reasons": [
-    "DSR_BELOW_MIN"
+    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN"
    ]
   },
   "xs_mom": {
@@ -4656,7 +4666,10 @@
     "max_drawdown": 0.7329527882742698,
     "psr_vs_0": 0.9573135242170234
    },
-   "dsr": 0.22321526164729916,
+   "dsr": 0.8334028434822055,
+   "dsr_v1_bailey": 0.22321526164729916,
+   "excess_sharpe_vs_benchmark": 0.21042285786425047,
+   "excess_dsr": 0.21502447184359885,
    "random_k_percentile": 1.0,
    "picks": [
     {
@@ -6906,6 +6919,7 @@
    "reasons": [
     "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
     "DSR_BELOW_MIN",
+    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN",
     "DRAWDOWN_ABOVE_MAX"
    ]
   },
@@ -6938,7 +6952,10 @@
     "max_drawdown": 0.9932396003355548,
     "psr_vs_0": 0.40999040622067573
    },
-   "dsr": 0.004667408643968696,
+   "dsr": 0.19033054996906962,
+   "dsr_v1_bailey": 0.004667408643968696,
+   "excess_sharpe_vs_benchmark": -0.8936538338822231,
+   "excess_dsr": 0.00025265734904234005,
    "random_k_percentile": 0.025,
    "picks": [
     {
@@ -9190,6 +9207,7 @@
     "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
     "OOS_SHARPE_NOT_ABOVE_BENCH_EW_UNIVERSE",
     "DSR_BELOW_MIN",
+    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN",
     "NOT_BETTER_THAN_RANDOM_SELECTION",
     "HOLDOUT_SHARPE_NOT_POSITIVE",
     "FAILS_2X_COST_STRESS",

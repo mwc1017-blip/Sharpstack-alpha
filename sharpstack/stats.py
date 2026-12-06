@@ -145,3 +145,40 @@ def summary(rets, trades=None):
         out["round_trips"] = len(closed)
         out["win_rate"] = len(wins) / len(closed) if closed else 0.0
     return out
+
+
+def mc_expected_max_sr(series: list[list[float]], block: int = 20, reps: int = 500, seed: int = 20261206) -> float:
+    """Expected maximum per-period Sharpe across trials under the null, by joint moving-block
+    bootstrap of the demeaned trial return matrix. Resampling the same blocks for every trial
+    keeps cross-trial correlation, autocorrelation and the sample length. Standard library only:
+    block sums are precomputed, so each replication costs O(trials * blocks)."""
+    n = min(len(s) for s in series)
+    if n < 2 * block or len(series) < 1:
+        return 0.0
+    starts = n - block
+    stats_ = []
+    for s in series:
+        s = s[:n]
+        m = sum(s) / n
+        z = [x - m for x in s]
+        c1, c2 = [0.0], [0.0]
+        for x in z:
+            c1.append(c1[-1] + x)
+            c2.append(c2[-1] + x * x)
+        stats_.append(([c1[j + block] - c1[j] for j in range(starts)], [c2[j + block] - c2[j] for j in range(starts)]))
+    rng = random.Random(seed)
+    k = -(-n // block)
+    total = 0.0
+    for _ in range(reps):
+        js = [rng.randrange(0, starts) for _ in range(k)]
+        best = -1e9
+        tn = k * block
+        for b1, b2 in stats_:
+            s1 = sum(b1[j] for j in js)
+            s2 = sum(b2[j] for j in js)
+            mu = s1 / tn
+            var = (s2 - tn * mu * mu) / (tn - 1)
+            if var > 0:
+                best = max(best, mu / math.sqrt(var))
+        total += best
+    return total / reps

@@ -201,6 +201,13 @@ class TestStats(unittest.TestCase):
         trials = [stats.sharpe([rng.gauss(0, 0.02) for _ in range(800)], annualize=False) for _ in range(50)]
         self.assertLess(stats.dsr(r, trials), stats.psr(r))
 
+    def test_mc_bar_respects_correlation(self):
+        rng = random.Random(3)
+        base = [rng.gauss(0, 0.02) for _ in range(600)]
+        same = [list(base) for _ in range(20)]                      # 20 identical trials = 1 trial
+        indep = [[rng.gauss(0, 0.02) for _ in range(600)] for _ in range(20)]
+        self.assertLess(stats.mc_expected_max_sr(same, reps=200), stats.mc_expected_max_sr(indep, reps=200))
+
     def test_drawdown(self):
         self.assertAlmostEqual(stats.max_drawdown([0.1, -0.5, 0.2]), 0.5)
 

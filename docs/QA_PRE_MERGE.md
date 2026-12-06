@@ -171,3 +171,12 @@ Outstanding limitations:
 7. The paper book has no decisions yet: the first one is at the close of 2026-12-06, the first
    fill at about 05:00 UTC on 2026-12-07, recorded by the 2026-12-08 run.
 8. Billing settings could not be inspected from here (section 5).
+
+## Update: gates v2 applied (2026-12-06, approved by Matt)
+
+`config/gates.json` v2: the DSR bar is now the stdlib joint block-bootstrap Monte Carlo
+(`stats.mc_expected_max_sr`, 500 reps, 20-day blocks), plus an excess-over-`bench_btc_hold` DSR
+gate. Research run `1a0380f77daf8eff`: bar 0.454 (numpy QA script 0.429; the difference is
+Monte Carlo noise and sampling length), excess bar 0.533 (QA 0.520). DSR: tsmom_btc 0.954,
+breakout 0.924, xs_mom 0.833, xs_rev 0.190. Excess DSR: 0.024, 0.047, 0.215, 0.000. Still 0 of 4
+qualified. Grid entries may no longer be removed, so every registered trial stays in the bootstrap.

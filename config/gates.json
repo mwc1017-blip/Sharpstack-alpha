@@ -7,14 +7,39 @@
   "switch_cost": 0.003,
   "gates": {
     "oos_sharpe_min": 0.5,
-    "oos_sharpe_must_exceed_benchmarks": ["bench_btc_hold", "bench_ew_universe"],
+    "oos_sharpe_must_exceed_benchmarks": [
+      "bench_btc_hold",
+      "bench_ew_universe"
+    ],
     "dsr_min": 0.95,
     "random_k_percentile_min": 0.95,
     "holdout_sharpe_min": 0.0,
     "stress_2x_cost_oos_sharpe_min": 0.0,
     "min_round_trips_oos": 30,
-    "max_drawdown_oos_max": 0.60
+    "max_drawdown_oos_max": 0.6,
+    "excess_dsr_min": 0.95,
+    "excess_benchmark": "bench_btc_hold"
   },
-  "risk_limits_paper": {"max_weight": 0.35, "max_gross": 1.0, "min_adv": 5000000, "kill_dd": 0.40},
-  "capital_paper_usd": 100000
+  "risk_limits_paper": {
+    "max_weight": 0.35,
+    "max_gross": 1.0,
+    "min_adv": 5000000,
+    "kill_dd": 0.4
+  },
+  "capital_paper_usd": 100000,
+  "version": 2,
+  "changes": [
+    {
+      "version": 2,
+      "date": "2026-12-06",
+      "approved_by": "Matt (decision card in the project thread, 2026-12-06T03:43Z)",
+      "reason": "Pre-merge QA showed the v1 expected-max-Sharpe bar (Bailey/Lopez de Prado with N=60 and cross-trial SR variance) ignores trial correlation (mean pairwise 0.70) and is too strict (1.16 vs 0.43 annualized). v2 uses a joint block-bootstrap Monte Carlo bar and adds an excess-over-benchmark DSR gate. Gate changed after seeing results; no family passed under v1 and none passes under v2. All v1 verdicts stay in ledger/research.jsonl."
+    }
+  ],
+  "dsr_method": {
+    "name": "mc_joint_block_bootstrap",
+    "block_days": 20,
+    "reps": 500,
+    "seed": 20261206
+  }
 }

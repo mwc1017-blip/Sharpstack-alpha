@@ -7,7 +7,7 @@ Quantitative market research and simulated trading. It never touches real money.
 2. $0 incremental spend unless Matt approves it in writing in the project thread.
 3. Never fabricate data. Every number in a report comes from a script run on checksummed data. Unit tests may use synthetic data; reports never do.
 4. Ledgers in `ledger/` are append-only and hash-chained. Never edit or delete lines. `python -m sharpstack verify` must pass.
-5. `config/gates.json` and the strategy grid in `sharpstack/strategies.py` are pre-registered. Adding a strategy or parameter adds trials (it lowers every deflated Sharpe); record that in the commit message. Do not tune gates after seeing results; if a gate changes, say so in the commit and keep old verdicts.
+5. `config/gates.json` and the strategy grid in `sharpstack/strategies.py` are pre-registered. Adding a strategy or parameter adds trials (it raises the luck bar for every family); record that in the commit message. Never remove a grid entry: every registered trial must stay re-runnable. Do not tune gates after seeing results; if a gate changes, say so in the commit and keep old verdicts.
 6. A rejected strategy stays in the ledger and the report. Do not delete losers.
 7. AI agents may propose hypotheses (as grid entries with a written rationale) and review code. They never produce buy/sell calls, sizes or P/L numbers.
 8. No scheduled runs until Matt approves them.

@@ -93,7 +93,15 @@ def run(log=print, n_random=40) -> dict:
     for rec in ledger.records():
         if rec["kind"] == "strategy_registered" and rec["payload"]["strategy"] not in current:
             past[rec["payload"]["strategy"]] = rec["payload"]["pre_holdout_sharpe"] / (365 ** 0.5)
-    trial_srs += list(past.values())
+    if past:
+        raise SystemExit(f"strategies registered in the ledger are missing from the grid: {sorted(past)}. "
+                         "Grid entries are never removed (every trial must stay re-runnable).")
+    trial_pre = [pre(series[s.id]) for s in grid]
+    dm = GATES["dsr_method"]
+    bar = stats.mc_expected_max_sr(trial_pre, dm["block_days"], dm["reps"], dm["seed"])
+    bench_pre = pre(series[next(b.id for b in benchmarks() if b.family == GATES["gates"]["excess_benchmark"])])
+    bar_x = stats.mc_expected_max_sr([[a - b for a, b in zip(t, bench_pre)] for t in trial_pre],
+                                     dm["block_days"], dm["reps"], dm["seed"])
     for s in grid:
         ledger.append("strategy_registered", {"run_id": run_id, "strategy": s.id,
                                               "pre_holdout_sharpe": round(stats.sharpe(pre(series[s.id])), 4)})
@@ -102,7 +110,10 @@ def run(log=print, n_random=40) -> dict:
     families = sorted({s.family for s in grid})
     report = {"run_id": run_id, "latest_bar": latest, "trials": len(trial_srs),
               "trials_this_run": len(grid), "folds": folds,
-              "expected_max_sr_null_ann": stats.expected_max_sr(trial_srs) * (365 ** 0.5),
+              "expected_max_sr_null_ann": bar * (365 ** 0.5),
+              "expected_max_excess_sr_null_ann": bar_x * (365 ** 0.5),
+              "expected_max_sr_v1_bailey_ann": stats.expected_max_sr(trial_srs) * (365 ** 0.5),
+              "gates_version": GATES.get("version", 1),
               "families": {}, "benchmarks": {}}
 
     oos_from, oos_to = folds[0][1], g["holdout_start"]
@@ -161,7 +172,10 @@ def run(log=print, n_random=40) -> dict:
         fam_rep = {
             "oos": oos,
             "oos_2x_cost": stats.summary(stitched_2x),
-            "dsr": stats.dsr(stitched, trial_srs),
+            "dsr": stats.psr(stitched, bar),
+            "dsr_v1_bailey": stats.dsr(stitched, trial_srs),
+            "excess_sharpe_vs_benchmark": stats.sharpe([a - b for a, b in zip(stitched, report["benchmarks"][GATES["gates"]["excess_benchmark"]]["oos_series"])]),
+            "excess_dsr": stats.psr([a - b for a, b in zip(stitched, report["benchmarks"][GATES["gates"]["excess_benchmark"]]["oos_series"])], bar_x),
             "random_k_percentile": rand_pct,
             "picks": picks,
             "holdout_pick": hpick.id,
@@ -178,6 +192,7 @@ def run(log=print, n_random=40) -> dict:
         ledger.append("strategy_accepted" if fam_rep["verdict"] == "accepted_for_paper" else "strategy_rejected",
                       {"run_id": run_id, "family": fam, "reasons": fam_rep["reasons"],
                        "oos_sharpe": round(oos["sharpe"], 4), "dsr": round(fam_rep["dsr"], 4),
+                       "excess_dsr": round(fam_rep["excess_dsr"], 4), "gates_version": GATES.get("version", 1),
                        "holdout_pick": hpick.id, "holdout_sharpe": round(fam_rep["holdout"]["sharpe"], 4)})
         log(f"{fam}: {fam_rep['verdict']} {fam_rep['reasons']}")
 
@@ -201,6 +216,8 @@ def _verdict(f, bench):
             reasons.append(f"OOS_SHARPE_NOT_ABOVE_{b.upper()}")
     if f["dsr"] < gt["dsr_min"]:
         reasons.append("DSR_BELOW_MIN")
+    if "excess_dsr_min" in gt and f["excess_dsr"] < gt["excess_dsr_min"]:
+        reasons.append("EXCESS_VS_" + gt["excess_benchmark"].upper() + "_DSR_BELOW_MIN")
     if f["random_k_percentile"] is not None and f["random_k_percentile"] < gt["random_k_percentile_min"]:
         reasons.append("NOT_BETTER_THAN_RANDOM_SELECTION")
     if f["holdout"]["sharpe"] <= gt["holdout_sharpe_min"]:

@@ -103,6 +103,7 @@ def build() -> Path:
         reasons = "" if is_b else ", ".join(f["reasons"])
         return (f"<tr class='{cls}'><td>{k}</td><td>{num(o['sharpe'])}</td><td>{num(o['sharpe_ci95'][0])} to {num(o['sharpe_ci95'][1])}</td>"
                 f"<td>{pct(o['cagr'])}</td><td>{pct(o['max_drawdown'])}</td><td>{'' if is_b else num(f['dsr'])}</td>"
+                f"<td>{'' if is_b else num(f.get('excess_sharpe_vs_benchmark'))}</td><td>{'' if is_b else num(f.get('excess_dsr'))}</td>"
                 f"<td>{'' if is_b or f.get('random_k_percentile') is None else pct(f['random_k_percentile'], 0)}</td>"
                 f"<td>{'' if is_b else num(f['oos_2x_cost']['sharpe'])}</td><td>{o.get('round_trips', '')}</td>"
                 f"<td>{num(ho['sharpe'])}</td><td>{pct(ho['total_return'])}</td><td>{pct(ho['max_drawdown'])}</td>"
@@ -125,8 +126,8 @@ def build() -> Path:
 <div class="kpi"><span>Data files verified</span><b>{manifest.get('files_verified', 'n/a')}</b><small>{len(manifest.get('files_refused', {}))} not published yet or missing (HTTP 404); {sum(1 for v in manifest.get('files_refused', {}).values() if v == 'checksum_mismatch')} checksum failures</small></div>
 </div></header>
 <section><h2>Research verdicts (walk-forward OOS {labels[0]} to {labels[-1]}; holdout {R.get('folds') and '2025-12-01'} onward)</h2>
-<div class="tw"><table><thead><tr><th>Strategy family</th><th>OOS Sharpe</th><th>95% CI (block bootstrap)</th><th>CAGR</th><th>Max DD</th><th>Deflated SR</th><th>Beats random-k</th><th>Sharpe at 2x costs</th><th>Round trips</th><th>Holdout Sharpe</th><th>Holdout return</th><th>Holdout max DD</th><th>Verdict</th></tr></thead><tbody>{table}</tbody></table></div>
-<p class="note">Expected maximum Sharpe of the best of {R['trials']} trials under the null: {num(R['expected_max_sr_null_ann'])} (annualized). Deflated SR is the probability the OOS Sharpe beats that bar. Gates are in config/gates.json, committed before the first run.</p>
+<div class="tw"><table><thead><tr><th>Strategy family</th><th>OOS Sharpe</th><th>95% CI (block bootstrap)</th><th>CAGR</th><th>Max DD</th><th>Deflated SR</th><th>Excess Sharpe vs BTC</th><th>Excess DSR vs BTC</th><th>Beats random-k</th><th>Sharpe at 2x costs</th><th>Round trips</th><th>Holdout Sharpe</th><th>Holdout return</th><th>Holdout max DD</th><th>Verdict</th></tr></thead><tbody>{table}</tbody></table></div>
+<p class="note">Gates v{R.get('gates_version', 1)}. Luck bar = expected maximum Sharpe of the best of {R['trials']} correlated trials under the null, by joint block bootstrap: {num(R['expected_max_sr_null_ann'])} annualized ({num(R.get('expected_max_excess_sr_null_ann'))} for excess over BTC; the v1 bar was {num(R.get('expected_max_sr_v1_bailey_ann'))}). Deflated SR = probability the OOS Sharpe beats that bar; both it and the excess version must reach 0.95. Gates: config/gates.json.</p>
 {chart_eq}{chart_dd}
 <details><summary>Configuration chosen in each walk-forward fold</summary><div class="tw"><table><thead><tr><th>Family</th><th>Holdout / paper pick</th><th>Fold picks</th></tr></thead><tbody>{picks}</tbody></table></div></details>
 </section>
@@ -199,7 +200,7 @@ h1{margin:0 0 4px}h2{margin-top:32px;font-size:18px}.sub,.note,small{color:var(-
 .kpis{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.kpi{background:var(--surface-2);border-radius:8px;padding:10px 14px;min-width:150px;display:flex;flex-direction:column}
 .kpi span{color:var(--text-secondary);font-size:12px}.kpi b{font-size:20px}.good{color:var(--good)}.bad{color:var(--bad)}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;vertical-align:top}
-th:first-child,td:first-child,td:last-child,th:last-child{text-align:left}tr.bm td{color:var(--text-secondary)}tr.rej b{color:var(--bad)}tr.ok b{color:var(--good)}
+th:first-child,td:first-child,td:last-child,th:last-child{text-align:left}tr.bm td{color:var(--text-secondary)}td small{overflow-wrap:anywhere;display:inline-block;max-width:220px}tr.rej b{color:var(--bad)}tr.ok b{color:var(--good)}
 figure.viz{margin:20px 0;position:relative}figcaption{font-weight:600;margin-bottom:4px}.chart{width:100%;height:auto}
 .grid{stroke:var(--grid);stroke-width:1}.axis{fill:var(--text-secondary);font-size:11px}.dl{fill:var(--text-primary);font-size:11px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary)}.sw{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
