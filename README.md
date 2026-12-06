@@ -4,7 +4,7 @@ A deterministic quantitative research and **simulated** trading system. Its job 
 whether a real, cost-surviving statistical edge exists before any capital is involved. It has no
 live-order code, no wallet, no keys and no paid dependencies (Python standard library only).
 
-## First result (research run `97ef015d56cdb8bb`, data through 2026-12-05)
+## First result (research run `89721be11f67eacb`, data through 2026-12-04)
 
 **No strategy passed the pre-registered gates. No edge has been demonstrated.**
 
@@ -18,9 +18,9 @@ evaluated once. All figures net of modelled fees, spread, impact and latency.
 | tsmom_btc (BTC above SMA) | 1.14 | 0.16 to 1.97 | 58.8% | 0.47 | 0.60 | +13.0% | rejected: DSR |
 | breakout (Donchian, alts) | 1.05 | 0.11 to 1.91 | 50.6% | 0.39 | 0.34 | +5.9% | rejected: DSR |
 | xs_mom (cross-sectional momentum) | 0.85 | -0.07 to 1.63 | 71.8% | 0.22 | 0.56 | +17.4% | rejected: DSR, < BTC, DD |
-| xs_rev (short-term reversal) | 0.09 | -0.59 to 0.84 | 98.5% | 0.00 | -1.43 | -70.9% | rejected: 8 gates |
-| *bench: BTC buy and hold* | 1.01 | 0.20 to 1.84 | 76.6% | | -1.30 | -52.3% | |
-| *bench: equal-weight top 30* | 0.55 | -0.18 to 1.34 | 88.1% | | -1.30 | -61.6% | |
+| xs_rev (short-term reversal) | 0.09 | -0.59 to 0.84 | 98.5% | 0.00 | -1.39 | -70.0% | rejected: 8 gates |
+| *bench: BTC buy and hold* | 1.01 | 0.20 to 1.84 | 76.6% | | -1.20 | -49.6% | |
+| *bench: equal-weight top 30* | 0.55 | -0.19 to 1.34 | 88.0% | | -1.22 | -59.8% | |
 
 How to read it:
 - The best of 60 trials is *expected* to show an annualized Sharpe of about 1.17 by luck alone.
@@ -28,10 +28,13 @@ How to read it:
 - Trend rules (tsmom_btc, breakout) did not beat BTC buy-and-hold on return per unit risk with any
   confidence (one-sided block-bootstrap p-values for mean daily excess return over BTC: 0.84 and 0.68; nowhere near significant).
   What they did do is cut drawdowns: 59% and 51% vs 77% OOS, and a positive holdout year while BTC
-  fell 52%. That is risk control, not alpha, and it rests on one bear year.
+  fell 50%. That is risk control, not alpha, and it rests on one bear year.
 - Short-term reversal loses badly after costs (2,068 round trips).
-- Full detail: `reports/research.json`, `reports/dashboard.html`. A first run with a bug (the 35%
-  per-position cap also applied to the BTC-only strategies) is kept in
+- Pre-merge QA (`docs/QA_PRE_MERGE.md`) reproduced every number independently, found and fixed
+  five defects (none changed a verdict), and showed that the deflated-Sharpe bar ignores trial
+  correlation. With a correlation-aware Monte Carlo bar the trend rules do beat cash, but their
+  excess Sharpe over BTC buy-and-hold is negative (-0.30 tsmom_btc, -0.15 breakout).
+- Full detail: `reports/research.json`, `reports/dashboard.html`. Superseded runs are kept in
   `reports/superseded/` and in the ledger.
 
 ## Verify it yourself
@@ -71,11 +74,18 @@ Modelling limits, stated plainly: daily bars only, so spread is a liquidity-tier
 data) and intraday stops are not modelled; costs are sized for a $100k account; research runs have
 the kill switch off so folds can be sliced (the paper book has it on at 40% drawdown).
 
-## Forward paper trading
+## Two systems
 
-Book frozen 2026-12-06T02:30:54Z (`paper/config.json`): the holdout pick of every family plus the
-benchmarks, $100k each, kill switch at 40% drawdown. First decision at the close of 2026-12-06,
-first fill at the 2026-12-07 open. It advances only when `paper-step` runs on new bars:
-`.github/workflows/paper-step.yml` is manual-only until Matt approves a daily schedule.
+**Forward Validation Engine** (`sharpstack/paper.py`, `ledger/paper.jsonl`). Book v2 frozen
+2026-12-06T02:49:59Z: the holdout pick of every family, all labelled `experimental` because none
+qualified, plus three benchmarks; $100k each; kill switch at 40% drawdown. Decisions are stamped
+with the run's wall-clock time; fills use the first whole-hour open after that time from the 1h
+archive; missed runs and missed decisions are recorded, never back-filled with trades. Runs daily
+at 04:30 UTC once PR 1 is merged (`.github/workflows/paper-step.yml`).
+
+**Continuous Alpha Discovery Engine** (`docs/DISCOVERY_ROADMAP.md`, `research/hypotheses.json`,
+`ledger/research.jsonl`). Fundamentally different hypotheses (funding crowding, positioning, taker
+flow, listing effects, prediction-market calibration, Solana launches, order-book imbalance), each
+pre-registered with a small grid; every configuration ever tested counts toward the deflated Sharpe.
 
 See `docs/AUDIT_PUMPGROK.md` and `docs/DATA_AND_INTEGRATIONS.md` for the audit and the source survey.

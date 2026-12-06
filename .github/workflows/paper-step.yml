@@ -1,17 +1,30 @@
-# Advances the frozen paper book with newly published Binance daily bars.
-# Manual only. A daily schedule needs Matt's approval; it would be:
-#   schedule: [{cron: "30 2 * * *"}]
+# Forward Validation Engine: advance the frozen paper book once a day.
+#
+# Approved by Matt on 2026-12-06 on condition of QA and the merge of PR 1, so the schedule
+# becomes active only when this file reaches the default branch.
+# 04:30 UTC, not 02:30: Binance publishes each day's archive files between ~01:45 and
+# ~03:15 UTC (S3 LastModified, 2026-11-28 to 2026-12-05); 02:30 would often see a partial day.
+#
+# Cost: GitHub-hosted runner minutes on a private repo come out of the account's included
+# monthly allowance; with no payment method, usage beyond it is blocked, not billed.
+# No secrets are used. GITHUB_TOKEN is only used to push the ledger/report commit.
 name: paper-step
 on:
+  schedule:
+    - cron: "30 4 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: paper-step          # one writer at a time; a second trigger waits, never runs in parallel
+  cancel-in-progress: false
 jobs:
   step:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - uses: actions/cache@v4
@@ -19,15 +32,27 @@ jobs:
           path: data/raw
           key: binance-raw-${{ github.run_id }}
           restore-keys: binance-raw-
-      - run: python -m unittest discover -s tests
-      - run: python -m sharpstack fetch --daily-from 2026-12-01 --workers 32
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+      - name: Verify ledgers before writing
+        run: python -m sharpstack verify || (echo "::error::verification failed before the run" && exit 1)
+      - name: Fetch and checksum-verify data
+        run: python -m sharpstack fetch --daily-from "$(date -u -d '-40 days' +%F)" --workers 32
         env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
-      - run: python -m sharpstack paper-step
-      - run: python -m sharpstack dashboard
-      - run: python -m sharpstack verify || true
-      - run: |
+      - name: Paper step (idempotent; a retry appends only run records)
+        run: python -m sharpstack paper-step
+      - name: Dashboard
+        run: python -m sharpstack dashboard
+      - name: Verify ledgers after writing
+        run: python -m sharpstack verify
+      - name: Commit ledger and reports
+        run: |
           git config user.name "sharpstack-bot"
           git config user.email "sharpstack-bot@users.noreply.github.com"
           git add ledger reports
-          git commit -m "paper step $(date -u +%F)" || echo "nothing to commit"
-          git push
+          git commit -m "paper step $(date -u +%FT%TZ)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --no-rebase --no-edit origin main
+          done
+          echo "::error::push failed after 3 attempts"; exit 1

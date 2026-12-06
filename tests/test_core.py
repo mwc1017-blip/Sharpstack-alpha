@@ -102,6 +102,13 @@ class TestExecution(unittest.TestCase):
         self.assertAlmostEqual(fills[0]["px"], open101 * (1 + fills[0]["cost_bps"] / 1e4), delta=open101 * 1e-6)  # cost_bps is rounded in the event
         self.assertGreater(fills[0]["cost_bps"], 10.0)  # at least the fee
 
+    def test_execution_delay_daily_strategy(self):
+        # regression: with exec_delay, a strategy that decides every day never got filled
+        p = Panel(synth())
+        res = Portfolio(p, HoldBTC(params={}), limits=RiskLimits(kill_dd=None), exec_delay=1).run(100, 110)
+        fills = [e for e in res.events if e["kind"] == "fill"]
+        self.assertEqual(fills[0]["date"], p.dates[102])
+
     def test_cost_model(self):
         c = CostModel()
         self.assertEqual(c.half_spread_bps(2e9), 1.0)
@@ -129,6 +136,22 @@ class TestExecution(unittest.TestCase):
         kinds = [(e["kind"], e["date"]) for e in res.events]
         self.assertIn(("order_failed", p.dates[101]), kinds)
         self.assertIn(("fill", p.dates[102]), kinds)
+
+    def test_crash_bar_is_marked_not_hidden(self):
+        # regression: a >4x crash (e.g. LUNA 2022-05) was flagged as bad data and the held
+        # position stayed marked at the pre-crash price
+        raw = synth()
+        c = raw["AAAUSDT"][129]["close"]
+        raw["AAAUSDT"][130].update(open=c, high=c, low=c * 0.05, close=c * 0.1)
+        p = Panel(raw)
+        self.assertEqual(p.bars["AAAUSDT"][130].reason, "suspect_jump")
+
+        class HoldAAA(Strategy):
+            def targets(self, v, h, s):
+                return {"AAAUSDT": 0.5}
+        pf = Portfolio(p, HoldAAA(family="t", params={}), limits=RiskLimits(kill_dd=None, min_adv=0))
+        res = pf.run(100, 130)
+        self.assertLess(res.equity[-1], res.equity[-2] * 0.8)  # ~35-50% of equity in AAA lost 90%
 
     def test_delisting_forced_exit(self):
         raw = synth()

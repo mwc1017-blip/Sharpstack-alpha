@@ -1,7 +1,8 @@
 {
- "frozen_at_utc": "2026-12-06T02:30:54Z",
+ "book": "v2",
+ "frozen_at_utc": "2026-12-06T02:49:59Z",
  "first_decision_close": "2026-12-06",
- "research_run_id": "97ef015d56cdb8bb",
+ "research_run_id": "89721be11f67eacb",
  "capital_usd": 100000,
  "risk_limits": {
   "max_weight": 0.35,
@@ -9,6 +10,8 @@
   "min_adv": 5000000,
   "kill_dd": 0.4
  },
+ "max_decision_age_h": 30,
+ "fill_rule": "open of the first whole UTC hour after the decision timestamp (Binance 1h archive)",
  "strategies": [
   {
    "family": "breakout",
@@ -17,6 +20,7 @@
     "exit": 10,
     "stop": 0.15
    },
+   "label": "experimental",
    "research_verdict": "rejected",
    "research_reasons": [
     "DSR_BELOW_MIN"
@@ -27,6 +31,7 @@
    "params": {
     "sma": 50
    },
+   "label": "experimental",
    "research_verdict": "rejected",
    "research_reasons": [
     "DSR_BELOW_MIN"
@@ -39,6 +44,7 @@
     "lookback": 14,
     "trend_filter": true
    },
+   "label": "experimental",
    "research_verdict": "rejected",
    "research_reasons": [
     "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
@@ -53,6 +59,7 @@
     "lookback": 7,
     "rebalance": 7
    },
+   "label": "experimental",
    "research_verdict": "rejected",
    "research_reasons": [
     "OOS_SHARPE_BELOW_MIN",
@@ -68,21 +75,24 @@
   {
    "family": "bench_cash",
    "params": {},
+   "label": "benchmark",
    "research_verdict": "benchmark",
    "research_reasons": []
   },
   {
    "family": "bench_btc_hold",
    "params": {},
+   "label": "benchmark",
    "research_verdict": "benchmark",
    "research_reasons": []
   },
   {
    "family": "bench_ew_universe",
    "params": {},
+   "label": "benchmark",
    "research_verdict": "benchmark",
    "research_reasons": []
   }
  ],
- "config_sha256": "10a0ef6123deb1148cc1254d5a9ba88840929b07e34d12c5a72efc46463fd37a"
+ "config_sha256": "6ef2fc80a65f30a7ca6e0243e9c59d0789d010f66622799e6b5635af9c30a2d9"
 }

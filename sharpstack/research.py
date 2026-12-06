@@ -86,13 +86,22 @@ def run(log=print, n_random=40) -> dict:
     pre = lambda r: _window(r, g["research_start"], g["holdout_start"])  # noqa: E731
     hold = lambda r: _window(r, g["holdout_start"], "9999")  # noqa: E731
     trial_srs = [stats.sharpe(pre(series[s.id]), annualize=False) for s in grid]
+    # Cumulative multiple-testing account: every configuration ever registered in this ledger
+    # counts as a trial, including ones later removed from the grid.
+    current = {s.id for s in grid}
+    past: dict[str, float] = {}
+    for rec in ledger.records():
+        if rec["kind"] == "strategy_registered" and rec["payload"]["strategy"] not in current:
+            past[rec["payload"]["strategy"]] = rec["payload"]["pre_holdout_sharpe"] / (365 ** 0.5)
+    trial_srs += list(past.values())
     for s in grid:
         ledger.append("strategy_registered", {"run_id": run_id, "strategy": s.id,
                                               "pre_holdout_sharpe": round(stats.sharpe(pre(series[s.id])), 4)})
 
     folds = _folds(panel.dates)
     families = sorted({s.family for s in grid})
-    report = {"run_id": run_id, "latest_bar": latest, "trials": len(grid), "folds": folds,
+    report = {"run_id": run_id, "latest_bar": latest, "trials": len(trial_srs),
+              "trials_this_run": len(grid), "folds": folds,
               "expected_max_sr_null_ann": stats.expected_max_sr(trial_srs) * (365 ** 0.5),
               "families": {}, "benchmarks": {}}
 

@@ -1,0 +1,18 @@
+{
+ "_note": "Registry of hypotheses for the Continuous Alpha Discovery Engine. A hypothesis is registered (with its grid) in a commit BEFORE its first run. Status: proposed | data_collection | testing | rejected | qualified. Rejected entries are never removed. Trial counts live in ledger/research.jsonl.",
+ "hypotheses": [
+  {"id": "H0-price-trend-and-xs", "status": "rejected", "families": ["tsmom_btc", "xs_mom", "xs_rev", "breakout"], "trials": 60,
+   "result": "0 of 4 passed (research run 89721be11f67eacb). No excess return over BTC buy-and-hold.", "benchmark": "bench_btc_hold"},
+  {"id": "H1-funding-crowding", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/fundingRate", "futures/um/premiumIndexKlines"]},
+  {"id": "H2-oi-positioning", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/metrics"]},
+  {"id": "H3-taker-flow", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["spot klines taker_buy_volume", "spot aggTrades"]},
+  {"id": "H4-listing-supply", "status": "proposed", "benchmark": "bench_ew_universe", "data": ["spot klines first bar"]},
+  {"id": "H5-prediction-market-calibration", "status": "proposed", "benchmark": "closing price", "data": ["Kalshi public API", "Polymarket public API"], "needs": "forward recorder"},
+  {"id": "H6-solana-new-token-screen", "status": "proposed", "benchmark": "SOL hold", "data": ["GeckoTerminal new pools", "Solana RPC", "Jupiter quotes"], "needs": "forward recorder, 3-6 months"},
+  {"id": "H7-orderbook-imbalance", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/bookDepth"]},
+  {"id": "H8-sentiment", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["Fear & Greed index"]},
+  {"id": "H9-cross-exchange", "status": "parked", "data": ["needs simultaneous multi-venue quotes"]},
+  {"id": "H10-wallet-behaviour", "status": "parked", "data": ["labelled wallets are paid"]},
+  {"id": "H11-etf-momentum-lowvol", "status": "proposed", "benchmark": "SPY hold", "data": ["Stooq daily", "Alpaca paper (sign-up)"]}
+ ]
+}

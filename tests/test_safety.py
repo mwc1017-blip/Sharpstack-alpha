@@ -1,0 +1,69 @@
+"""Static safety checks: no credentials, no order/signing code, no network writes, no secrets
+in workflows. These run on every CI run and every paper step."""
+
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CODE = [p for d in ("sharpstack", "scripts") for p in (ROOT / d).rglob("*.py")]
+
+FORBIDDEN_CODE = {
+    r"\bapi[_-]?key\b": "API key handling",
+    r"\bsecret\b": "secret handling",
+    r"private[_ ]?key|seed[_ ]?phrase|mnemonic|keypair": "wallet key material",
+    r"\bhmac\b|signature|\bsign\(": "request signing",
+    r"/api/v\d/order|/fapi/|/sapi/|createOrder|place_order|submit_order": "exchange order endpoints",
+    r"solders|solana\.|web3|eth_account|ccxt|alpaca_trade_api|alpaca\.trading": "trading/wallet SDKs",
+    r"method=[\"'](POST|PUT|DELETE)|requests\.(post|put|delete)|data=": "network writes",
+}
+ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com"}
+SECRET_PATTERNS = [
+    r"AKIA[0-9A-Z]{16}", r"ghp_[A-Za-z0-9]{36}", r"github_pat_[A-Za-z0-9_]{40,}", r"sk-[A-Za-z0-9]{20,}",
+    r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", r"xox[baprs]-[A-Za-z0-9-]{10,}",
+    r"\b[1-9A-HJ-NP-Za-km-z]{87,88}\b",  # base58 Solana secret key length
+]
+
+
+class TestNoLiveTrading(unittest.TestCase):
+    def test_no_forbidden_code(self):
+        hits = []
+        for p in CODE:
+            if p.name == "test_safety.py":
+                continue
+            text = p.read_text()
+            for pat, what in FORBIDDEN_CODE.items():
+                for m in re.finditer(pat, text, re.IGNORECASE):
+                    line = text[: m.start()].count("\n") + 1
+                    hits.append(f"{p.relative_to(ROOT)}:{line} {what}: {m.group(0)!r}")
+        self.assertEqual(hits, [])
+
+    def test_only_known_data_hosts(self):
+        hosts = set()
+        for p in CODE:
+            hosts |= set(re.findall(r"https?://([A-Za-z0-9.-]+)", p.read_text()))
+        self.assertTrue(hosts <= ALLOWED_HOSTS, hosts - ALLOWED_HOSTS)
+
+    def test_no_secrets_in_tracked_files(self):
+        files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        hits = []
+        for f in files:
+            p = ROOT / f
+            if not p.is_file() or p.suffix in (".png", ".jpg", ".zip"):
+                continue
+            text = p.read_text(errors="ignore")
+            for pat in SECRET_PATTERNS:
+                if re.search(pat, text):
+                    hits.append(f"{f}: {pat}")
+        self.assertEqual(hits, [])
+
+    def test_workflows_use_no_secrets(self):
+        for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
+            text = wf.read_text()
+            self.assertNotIn("secrets.", text, wf.name)
+            self.assertNotRegex(text, r"permissions:[\s\S]*(id-token|packages|deployments):\s*write", wf.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

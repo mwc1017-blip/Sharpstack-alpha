@@ -99,7 +99,9 @@ class Breakout(Strategy):
         for s in list(out):
             c = v.closes(s, self.params["exit"] + 1)
             if c is None:
-                continue  # cannot evaluate (bad/missing bar): hold, engine records it
+                out.pop(s)  # cannot evaluate the exit rule (bad/missing bar): flatten
+                entries.pop(s, None)
+                continue
             last = c[-1]
             if last < min(c[:-1]) or (stop and last < entries.get(s, last) * (1 - stop)):
                 out.pop(s)

@@ -29,7 +29,9 @@ def main(argv=None) -> int:
     n = sub.add_parser("note", help="append a human-readable note to a ledger")
     n.add_argument("ledger", choices=["research", "paper"])
     n.add_argument("text")
-    for c in ("quality", "research", "paper-init", "paper-step", "dashboard", "verify"):
+    pi = sub.add_parser("paper-init")
+    pi.add_argument("--supersede", default=None, help="reason; only allowed before the first decision")
+    for c in ("quality", "research", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
 
@@ -49,12 +51,10 @@ def main(argv=None) -> int:
         run()
     elif a.cmd == "paper-init":
         from .paper import init
-        print(json.dumps(init(), indent=1))
+        print(json.dumps(init(supersede_reason=a.supersede), indent=1))
     elif a.cmd == "paper-step":
         from .paper import step
-        out = step()
-        print(json.dumps({"status": out["status"], "latest_bar": out["latest_bar"],
-                          "equity": {k: round(v["equity"][-1], 2) for k, v in out["strategies"].items()}}, indent=1))
+        print(json.dumps(step(), indent=1))
     elif a.cmd == "dashboard":
         from .dashboard import build
         print(build())
@@ -75,7 +75,7 @@ def verify_all() -> int:
     if m.exists():
         man = json.loads(m.read_text())
         raw = ROOT / "data" / "raw"
-        files = sorted(p for p in raw.rglob("*.zip"))
+        files = sorted(p for p in raw.rglob("*.zip") if "/1d/" in p.as_posix())  # 1h fill files are verified on fetch
         digest = hashlib.sha256("".join(
             f"{p.relative_to(raw).as_posix()}:{hashlib.sha256(p.read_bytes()).hexdigest()}\n" for p in files
         ).encode()).hexdigest()

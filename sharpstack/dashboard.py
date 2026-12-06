@@ -120,7 +120,7 @@ def build() -> Path:
 <div class="kpis">
 <div class="kpi"><span>Latest verified bar</span><b>{R['latest_bar']}</b></div>
 <div class="kpi"><span>Trials counted</span><b>{R['trials']}</b></div>
-<div class="kpi"><span>Accepted for paper</span><b>{sum(1 for f in R['families'].values() if f['verdict'].startswith('accepted'))} of {len(R['families'])}</b></div>
+<div class="kpi"><span>Qualified (passed all gates)</span><b>{sum(1 for f in R['families'].values() if f['verdict'].startswith('accepted'))} of {len(R['families'])}</b></div>
 <div class="kpi"><span>Ledgers</span><b class="{'good' if status_ok else 'bad'}">{'chain OK' if status_ok else 'TAMPERED'}</b><small>research {led_r['records']} / paper {led_p['records']} records</small></div>
 <div class="kpi"><span>Data files verified</span><b>{manifest.get('files_verified', 'n/a')}</b><small>{len(manifest.get('files_refused', {}))} not published yet or missing (HTTP 404); {sum(1 for v in manifest.get('files_refused', {}).values() if v == 'checksum_mismatch')} checksum failures</small></div>
 </div></header>
@@ -145,30 +145,42 @@ def _oos_labels(R):
 
 
 def _paper(P):
+    import datetime as dt
     if not P:
         return "<p>Paper book not initialised.</p>"
-    if P.get("status") != "ok":
-        return f"<p>Status: <b>{html.escape(P.get('status', ''))}</b>. First decision at the close of {P['first_decision_close']}; latest verified bar {P['latest_bar']}.</p>"
+    last = P.get("last_run_utc")
+    stale = True
+    if last:
+        age = dt.datetime.now(dt.UTC) - dt.datetime.fromisoformat(last.replace("Z", "+00:00"))
+        stale = age > dt.timedelta(hours=30)
+    head = (f"<div class='kpis'><div class='kpi'><span>Book</span><b>{html.escape(str(P.get('book')))}</b><small>frozen {P['frozen_at_utc']}</small></div>"
+            f"<div class='kpi'><span>Last run</span><b class=\"{'bad' if stale else 'good'}\">{last or 'never'}</b><small>{'STALE: no run in 30h' if stale else 'on schedule'}</small></div>"
+            f"<div class='kpi'><span>Latest complete close</span><b>{P.get('latest_complete_close') or 'n/a'}</b></div>"
+            f"<div class='kpi'><span>Missed runs</span><b class=\"{'bad' if P['missed_runs'] else 'good'}\">{len(P['missed_runs'])}</b><small>{', '.join(P['missed_runs'][-5:])}</small></div>"
+            f"<div class='kpi'><span>Decisions missed / orders expired</span><b>{P['decisions_missed']} / {P['orders_expired']}</b></div></div>"
+            "<p class='note'>Fills use the open of the first whole hour after each decision timestamp (Binance 1h archive), so a late run can never fill at an earlier price. "
+            "<b>experimental</b> = failed historical qualification; tracked forward for evidence only.</p>")
     rows, curves, labels = [], {}, []
     for sid, s in P["strategies"].items():
         eq = s["equity"]
-        rets = [eq[i] / eq[i - 1] - 1 for i in range(1, len(eq))]
-        dd = stats.max_drawdown(rets)
-        cap = eq[0]
+        cap = 100_000.0
+        cur = eq[-1] if eq else cap
+        dd = max(s["drawdown"]) if s["drawdown"] else 0.0
         pos = ", ".join(f"{k} {v * 100:.0f}%" for k, v in sorted(s["positions"].items())) or "cash"
-        rows.append(f"<tr><td>{html.escape(sid)}</td><td>{s['research_verdict']}</td><td>${eq[-1]:,.0f}</td><td>{pct(eq[-1] / cap - 1, 2)}</td>"
+        rows.append(f"<tr><td>{html.escape(sid)}</td><td><b>{s['label']}</b></td><td>${cur:,.0f}</td><td>{pct(cur / cap - 1, 2)}</td>"
                     f"<td>${s['realized_pnl']:,.0f}</td><td>${s['unrealized_pnl']:,.0f}</td><td>${s['costs_paid']:,.0f}</td><td>{pct(dd)}</td>"
-                    f"<td>{pct(s['exposure'][-1], 0)}</td><td>{html.escape(pos)}</td><td>{s['counts']['signals']}/{s['counts']['signals_rejected']}/{s['counts']['orders_failed']}</td>"
+                    f"<td>{pct(s['exposure'][-1], 0) if s['exposure'] else '0%'}</td><td>{html.escape(pos)}</td>"
+                    f"<td>{s['decisions']} / {s['fills']} / {s['open_orders']}</td>"
                     f"<td>{'HALTED ' + s['halted_on'] if s['halted_on'] else 'active'}</td></tr>")
-        curves[s["family"]] = [v / cap for v in eq]
-        labels = s["dates"]
+        if len(eq) > 1:
+            curves[s["family"]] = [v / cap for v in eq]
+            labels = s["dates"]
     trades = []
     for sid, s in P["strategies"].items():
         for t in s["trades"][-10:]:
             trades.append(f"<tr><td>{html.escape(sid)}</td><td>{t['symbol']}</td><td>{t['opened']}</td><td>{t['closed']}</td><td>{t['reason']}</td><td>${t['pnl']:,.2f}</td><td>{pct(t['ret'], 2)}</td></tr>")
-    chart = svg_lines({k: v for k, v in list(curves.items())[:8]}, labels, "Paper equity (start = 1.0x)") if len(labels) > 1 else ""
-    return (f"<p>Frozen book; first decision at the close of {P['first_decision_close']}; latest verified bar {P['latest_bar']}.</p>"
-            "<div class='tw'><table><thead><tr><th>Strategy</th><th>Research verdict</th><th>Equity</th><th>Return</th><th>Realized P/L</th><th>Unrealized P/L</th><th>Costs paid</th><th>Max DD</th><th>Exposure</th><th>Positions</th><th>Signals / rejected / failed orders</th><th>Risk state</th></tr></thead><tbody>"
+    chart = svg_lines({k: v for k, v in list(curves.items())[:8]}, labels, "Paper equity, marked at daily closes (start = 1.0x)") if curves else "<p class='note'>No marks yet: the first decision is at the close of " + P["first_decision_close"] + ".</p>"
+    return (head + "<div class='tw'><table><thead><tr><th>Strategy</th><th>Status</th><th>Equity</th><th>Return</th><th>Realized P/L</th><th>Unrealized P/L</th><th>Costs paid</th><th>Max DD</th><th>Exposure</th><th>Positions</th><th>Decisions / fills / open orders</th><th>Risk state</th></tr></thead><tbody>"
             + "".join(rows) + "</tbody></table></div>" + chart +
             "<h3>Recent closed trades</h3><div class='tw'><table><thead><tr><th>Strategy</th><th>Symbol</th><th>Opened</th><th>Closed</th><th>Reason</th><th>P/L</th><th>Return</th></tr></thead><tbody>"
             + ("".join(trades) or "<tr><td colspan=7>No closed trades yet.</td></tr>") + "</tbody></table></div>")

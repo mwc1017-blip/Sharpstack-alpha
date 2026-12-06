@@ -50,6 +50,19 @@ class Panel:
     def __init__(self, raw: dict[str, list[dict]],
                  adv_window: int = 30, min_history: int = 90):
         dates = sorted({r["date"] for rows in raw.values() for r in rows})
+        # Binance publishes each day's files over ~1-2 hours after 00:00 UTC. A trailing day
+        # with markedly fewer symbols than the day before is incomplete: drop it, or symbols
+        # not yet published would look delisted.
+        cover: dict[str, int] = {}
+        for rows in raw.values():
+            for r in rows:
+                cover[r["date"]] = cover.get(r["date"], 0) + 1
+        self.dropped_incomplete: list[str] = []
+        while len(dates) > 1 and cover[dates[-1]] < 0.95 * cover[dates[-2]]:
+            self.dropped_incomplete.append(dates.pop())
+        keep = set(dates)
+        raw = {s: [r for r in rows if r["date"] in keep] for s, rows in raw.items()}
+        raw = {s: rows for s, rows in raw.items() if rows}
         self.dates: list[str] = dates
         self.index = {d: i for i, d in enumerate(dates)}
         self.symbols: list[str] = sorted(raw)

@@ -241,3 +241,28 @@ def load_bars(bars_dir: Path | None = None) -> dict[str, list[dict]]:
                 rows.append({k: (r[k] if k == "date" else float(r[k])) for k in FIELDS})
         out[p.stem] = rows
     return out
+
+
+def fetch_hourly(sym: str, day: str) -> list[dict] | None:
+    """1h klines for one UTC day from the archive, checksum-verified and cached under data/raw.
+
+    Returns rows {"hour_utc": "YYYY-MM-DDTHH:00Z", open, high, low, close, quote_volume, trades},
+    or None if the day is not published yet (HTTP 404) or failed verification.
+    """
+    key = f"data/spot/daily/klines/{sym}/1h/{sym}-1h-{day}.zip"
+    _, blob, status = _fetch_verified(key)
+    if blob is None:
+        return None
+    rows = []
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        for name in z.namelist():
+            for rec in csv.reader(io.TextIOWrapper(z.open(name))):
+                if not rec or not rec[0].strip().isdigit():
+                    continue
+                ts = int(rec[0])
+                if ts > 10**14:
+                    ts //= 1000
+                rows.append({"hour_utc": time.strftime("%Y-%m-%dT%H:00Z", time.gmtime(ts / 1000)),
+                             "open": float(rec[1]), "high": float(rec[2]), "low": float(rec[3]),
+                             "close": float(rec[4]), "quote_volume": float(rec[7]), "trades": int(rec[8])})
+    return rows

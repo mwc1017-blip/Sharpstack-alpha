@@ -59,7 +59,7 @@ class Result:
 class Portfolio:
     def __init__(self, panel: Panel, strategy: Strategy, costs: CostModel | None = None,
                  limits: RiskLimits | None = None, capital: float = 100_000.0,
-                 record_events: bool = True):
+                 record_events: bool = True, exec_delay: int = 0):
         self.p = panel
         self.s = strategy
         self.c = costs or CostModel()
@@ -71,6 +71,8 @@ class Portfolio:
         self.opened: dict[str, str] = {}
         self.last_px: dict[str, float] = {}
         self.pending: dict[str, float] | None = None
+        self.exec_delay = exec_delay      # extra whole days between decision and fill (stress)
+        self.queue: list[tuple[int, dict[str, float]]] = []  # (first executable index, targets)
         self.state: dict = {}
         self.peak = capital
         self.equity = capital
@@ -122,6 +124,10 @@ class Portfolio:
                 self._sell(sym, self.qty[sym], px, date, "forced_delist_exit")
                 self.counts["forced_delist_exits"] += 1
                 self._ev("forced_delist_exit", date, symbol=sym, px=px)
+        ready = [q for q in self.queue if q[0] <= i]
+        if ready:
+            self.pending = ready[-1][1]  # the newest decision that is executable today wins
+            self.queue = [q for q in self.queue if q[0] > i]
         if self.pending is None:
             return
         eq_prev = self.equity
@@ -144,7 +150,11 @@ class Portfolio:
             if bar is None and i > self.p.last.get(sym, -1):
                 self._ev("signal_rejected", date, symbol=sym, reason="delisted")
                 continue
-            if bar is None or not bar.good:
+            selling = delta < 0 or full_exit
+            # A suspect-jump bar has real prices (crashes, redenominations): exits may trade on
+            # it, entries may not. Inconsistent or zero-volume bars are untradeable.
+            usable = bar is not None and (bar.good or (selling and bar.reason == "suspect_jump"))
+            if not usable:
                 self.counts["orders_failed"] += 1
                 self._ev("order_failed", date, symbol=sym, reason="no_bar" if bar is None else f"bad_bar:{bar.reason}")
                 carry[sym] = w
@@ -197,6 +207,9 @@ class Portfolio:
             b = self.p.bar(sym, i)
             if b is not None and b.good:
                 self.last_px[sym] = b.close
+            elif b is not None and b.reason == "suspect_jump":
+                # conservative: take a suspect crash at face value, never a suspect spike
+                self.last_px[sym] = min(b.close, self.last_px[sym])
         self.equity = self.cash + sum(q * self.last_px[s] for s, q in self.qty.items())
         self.peak = max(self.peak, self.equity)
 
@@ -205,6 +218,7 @@ class Portfolio:
         if self.lim.kill_dd is not None and self.halted_on is None and dd >= self.lim.kill_dd:
             self.halted_on = self.p.dates[i]
             self.pending = {}
+            self.queue = []
             self._ev("kill_switch", self.p.dates[i], drawdown=round(dd, 4))
 
     def decide(self, i: int) -> None:
@@ -212,6 +226,7 @@ class Portfolio:
         if self.halted_on is not None:
             if self.qty:
                 self.pending = {}
+                self.queue = []
             return
         if not self.s.is_rebalance_day(i):
             return
@@ -254,7 +269,7 @@ class Portfolio:
             if (a == 0) != (b == 0) or abs(a - b) >= self.lim.min_trade_frac:
                 self.counts["signals"] += 1
                 self._ev("signal", date, symbol=sym, from_w=round(a, 4), to_w=round(b, 4))
-        self.pending = final
+        self.queue.append((i + 1 + self.exec_delay, final))
 
     def run(self, start: int, end: int) -> Result:
         dates, equity, expo = [], [], []

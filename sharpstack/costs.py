@@ -26,6 +26,7 @@ class CostModel:
     impact_y: float = 1.0
     max_adv_frac: float = 0.02
     cost_mult: float = 1.0  # stress multiplier applied to spread+impact+latency+fee
+    spread_mult: float = 1.0  # stress multiplier on the half-spread only
 
     def half_spread_bps(self, adv: float) -> float:
         for floor, bps in SPREAD_TIERS:
@@ -35,7 +36,7 @@ class CostModel:
 
     def per_side_bps(self, notional: float, adv: float, sigma: float) -> float:
         impact = 1e4 * self.impact_y * sigma * math.sqrt(max(notional, 0.0) / adv) if adv > 0 else 500.0
-        return self.cost_mult * (self.fee_bps + self.half_spread_bps(adv) + impact + self.latency_bps)
+        return self.cost_mult * (self.fee_bps + self.spread_mult * self.half_spread_bps(adv) + impact + self.latency_bps)
 
     def clip(self, notional: float, adv: float) -> float:
         cap = self.max_adv_frac * adv
