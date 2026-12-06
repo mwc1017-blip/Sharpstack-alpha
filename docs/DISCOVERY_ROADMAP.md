@@ -58,7 +58,7 @@ matters more than their rank.
 | Ticket/ledger reducer, receipts | Hash-chained ledgers, run records | done |
 | SHILL / WHALE / narrative LLM seats | Only as recorded features tested forward; never as decision-makers | parked |
 
-## Next concrete steps
+## Next concrete steps (superseded by docs/PHASE2.md, 2026-12-06)
 
 1. Register H1 to H3 in `research/hypotheses.json` with their grids (a pre-registration commit).
 2. Extend `data.py` to fetch funding, metrics and hourly klines; add their quality gates.

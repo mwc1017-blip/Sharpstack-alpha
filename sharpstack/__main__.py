@@ -7,6 +7,7 @@
   python -m sharpstack paper-step                        advance paper trading to newest bar
   python -m sharpstack dashboard                         write reports/dashboard.html
   python -m sharpstack verify                            ledger chains + data checksums
+  python -m sharpstack collect [--only a,b]              Phase 2 forward recorders (read-only)
 """
 
 from __future__ import annotations
@@ -31,6 +32,9 @@ def main(argv=None) -> int:
     n.add_argument("text")
     pi = sub.add_parser("paper-init")
     pi.add_argument("--supersede", default=None, help="reason; only allowed before the first decision")
+    co = sub.add_parser("collect")
+    co.add_argument("--only", default=None, help="comma-separated collector names")
+    co.add_argument("--expected-every-hours", type=float, default=2.0)
     for c in ("quality", "research", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
@@ -60,6 +64,10 @@ def main(argv=None) -> int:
         print(build())
     elif a.cmd == "verify":
         return verify_all()
+    elif a.cmd == "collect":
+        from .collect import run as collect_run
+        print(json.dumps(collect_run(a.only.split(",") if a.only else None,
+                                     expected_every_hours=a.expected_every_hours), indent=1))
     return 0
 
 
@@ -70,6 +78,12 @@ def verify_all() -> int:
     for name in ("research", "paper"):
         r = verify(ROOT / "ledger" / f"{name}.jsonl")
         print(f"ledger/{name}.jsonl: {r}")
+        ok &= r["ok"]
+    from .collect.store import datasets_root
+    cl = datasets_root() / "ledger" / "collect.jsonl"
+    if cl.exists():
+        r = verify(cl)
+        print(f"{cl}: {r}")
         ok &= r["ok"]
     m = ROOT / "data" / "manifest.json"
     if m.exists():

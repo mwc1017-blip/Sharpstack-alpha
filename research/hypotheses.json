@@ -1,18 +1,217 @@
 {
- "_note": "Registry of hypotheses for the Continuous Alpha Discovery Engine. A hypothesis is registered (with its grid) in a commit BEFORE its first run. Status: proposed | data_collection | testing | rejected | qualified. Rejected entries are never removed. Trial counts live in ledger/research.jsonl.",
+ "_note": "Registry of hypotheses for the Continuous Alpha Discovery Engine. A hypothesis is registered (with its grid) in a commit BEFORE its first run. Status: proposed | data_collection | testing | rejected | qualified. Rejected entries are never removed. Trial counts live in ledger/research.jsonl. Phase 2 experiments E1-E7 are specified in docs/PHASE2.md (rationale, data, signal, execution, benchmark, validation, failure criteria); the grids here are the whole grids.",
  "hypotheses": [
-  {"id": "H0-price-trend-and-xs", "status": "rejected", "families": ["tsmom_btc", "xs_mom", "xs_rev", "breakout"], "trials": 60,
-   "result": "0 of 4 passed (research run 89721be11f67eacb). No excess return over BTC buy-and-hold.", "benchmark": "bench_btc_hold"},
-  {"id": "H1-funding-crowding", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/fundingRate", "futures/um/premiumIndexKlines"]},
-  {"id": "H2-oi-positioning", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/metrics"]},
-  {"id": "H3-taker-flow", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["spot klines taker_buy_volume", "spot aggTrades"]},
-  {"id": "H4-listing-supply", "status": "proposed", "benchmark": "bench_ew_universe", "data": ["spot klines first bar"]},
-  {"id": "H5-prediction-market-calibration", "status": "proposed", "benchmark": "closing price", "data": ["Kalshi public API", "Polymarket public API"], "needs": "forward recorder"},
-  {"id": "H6-solana-new-token-screen", "status": "proposed", "benchmark": "SOL hold", "data": ["GeckoTerminal new pools", "Solana RPC", "Jupiter quotes"], "needs": "forward recorder, 3-6 months"},
-  {"id": "H7-orderbook-imbalance", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["futures/um/bookDepth"]},
-  {"id": "H8-sentiment", "status": "proposed", "benchmark": "bench_btc_hold", "data": ["Fear & Greed index"]},
-  {"id": "H9-cross-exchange", "status": "parked", "data": ["needs simultaneous multi-venue quotes"]},
-  {"id": "H10-wallet-behaviour", "status": "parked", "data": ["labelled wallets are paid"]},
-  {"id": "H11-etf-momentum-lowvol", "status": "proposed", "benchmark": "SPY hold", "data": ["Stooq daily", "Alpaca paper (sign-up)"]}
+  {
+   "id": "H0-price-trend-and-xs",
+   "status": "rejected",
+   "families": [
+    "tsmom_btc",
+    "xs_mom",
+    "xs_rev",
+    "breakout"
+   ],
+   "trials": 60,
+   "result": "0 of 4 passed (research run 89721be11f67eacb). No excess return over BTC buy-and-hold.",
+   "benchmark": "bench_btc_hold"
+  },
+  {
+   "id": "H1-funding-crowding",
+   "status": "proposed",
+   "benchmark": "exposure-matched BTC hold or EW universe",
+   "data": [
+    "futures/um/fundingRate",
+    "futures/um/premiumIndexKlines"
+   ],
+   "experiment": "E1",
+   "grid": {
+    "threshold_z": [
+     1.0,
+     1.5,
+     2.0
+    ],
+    "universe": [
+     "BTC",
+     "top30_ew"
+    ]
+   },
+   "trials": 6,
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H2-oi-positioning",
+   "status": "proposed",
+   "benchmark": "exposure-matched BTC hold or EW universe",
+   "data": [
+    "futures/um/metrics"
+   ],
+   "experiment": "E2",
+   "grid": {
+    "oi_change_pctile": [
+     0.9,
+     0.95
+    ],
+    "hold_days": [
+     3,
+     7,
+     14
+    ]
+   },
+   "trials": 6,
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H3-taker-flow",
+   "status": "proposed",
+   "benchmark": "exposure-matched EW universe",
+   "data": [
+    "spot klines taker_buy_volume",
+    "spot aggTrades"
+   ],
+   "experiment": "E3",
+   "grid": {
+    "k": [
+     5,
+     10
+    ],
+    "lookback_h": [
+     24,
+     72,
+     168
+    ]
+   },
+   "trials": 6,
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H4-listing-supply",
+   "status": "proposed",
+   "benchmark": "bench_ew_universe",
+   "data": [
+    "spot klines first bar"
+   ]
+  },
+  {
+   "id": "H5-prediction-market-calibration",
+   "status": "proposed",
+   "benchmark": "closing price",
+   "data": [
+    "Kalshi public API",
+    "Polymarket public API"
+   ],
+   "needs": "forward recorder"
+  },
+  {
+   "id": "H6-solana-new-token-screen",
+   "status": "data_collection",
+   "benchmark": [
+    "unscreened tokens",
+    "SOL hold"
+   ],
+   "data": [
+    "GeckoTerminal new pools",
+    "Solana RPC",
+    "Jupiter quotes"
+   ],
+   "needs": "forward recorder, 3-6 months",
+   "experiment": "E4",
+   "grid": {
+    "top10_nonpool_max": [
+     0.2,
+     0.4
+    ],
+    "min_liquidity_usd": [
+     10000,
+     50000
+    ],
+    "horizon": [
+     "24h",
+     "7d"
+    ]
+   },
+   "trials": 8,
+   "collectors": [
+    "solana_pools",
+    "solana_safety",
+    "solana_track"
+   ],
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H7-orderbook-imbalance",
+   "status": "data_collection",
+   "benchmark": "exposure-matched BTC hold",
+   "data": [
+    "futures/um/bookDepth"
+   ],
+   "experiment": "E6",
+   "grid": {
+    "band": [
+     0.01,
+     0.02
+    ],
+    "smoothing_days": [
+     1,
+     3
+    ]
+   },
+   "trials": 4,
+   "collectors": [
+    "cex_books"
+   ],
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H8-sentiment",
+   "status": "data_collection",
+   "benchmark": "exposure-matched BTC hold",
+   "data": [
+    "Fear & Greed index"
+   ],
+   "experiment": "E7",
+   "grid": {
+    "fng_threshold": [
+     75,
+     80
+    ],
+    "hold_days": [
+     7,
+     14
+    ]
+   },
+   "trials": 4,
+   "collectors": [
+    "sentiment"
+   ],
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H9-cross-exchange",
+   "status": "data_collection",
+   "data": [
+    "needs simultaneous multi-venue quotes"
+   ],
+   "experiment": "E5",
+   "kind": "measurement study",
+   "collectors": [
+    "cex_books"
+   ],
+   "spec": "docs/PHASE2.md"
+  },
+  {
+   "id": "H10-wallet-behaviour",
+   "status": "parked",
+   "data": [
+    "labelled wallets are paid"
+   ]
+  },
+  {
+   "id": "H11-etf-momentum-lowvol",
+   "status": "proposed",
+   "benchmark": "SPY hold",
+   "data": [
+    "Stooq daily",
+    "Alpaca paper (sign-up)"
+   ]
+  }
  ]
 }

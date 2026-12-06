@@ -1,0 +1,51 @@
+# Phase 2 forward data collection (read-only public market data; no keys, no secrets).
+#
+# Records data that cannot be downloaded later: Solana pools at first sight and their later prices,
+# token mint/freeze authority and holder concentration at first sight, top-50 order books and
+# cross-venue prices for BTC/ETH/SOL, OKX funding, CoinGecko trending and Fear & Greed.
+# Output goes to the `datasets` branch (never main), hash-chained in ledger/collect.jsonl there.
+#
+# SCHEDULE: manual only until Matt approves a cadence (CLAUDE.md rule 8). The approved line is
+# added under `on:` in its own commit. Every run is billed as at least 1 runner minute on a
+# private repo; with no payment method, usage beyond the free allowance is blocked, not billed.
+name: collect
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - name: Unit tests (collectors and safety)
+        run: python3 -m unittest tests.test_collect tests.test_safety
+      - name: Check out the datasets branch as a worktree
+        run: |
+          if git fetch --depth 1 origin datasets; then
+            git worktree add datasets FETCH_HEAD && git -C datasets checkout -B datasets
+          else
+            git worktree add --orphan -b datasets datasets
+          fi
+      - name: Collect (failures are recorded, not fatal)
+        run: python3 -m sharpstack collect --expected-every-hours 2
+        env: {SHARPSTACK_DATASETS: datasets}
+      - name: Verify the collect ledger
+        run: python3 -c "from sharpstack.ledger import verify; r = verify('datasets/ledger/collect.jsonl'); print(r); assert r['ok']"
+      - name: Commit to the datasets branch
+        working-directory: datasets
+        run: |
+          git config user.name "sharpstack-bot"
+          git config user.email "sharpstack-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "collect $(date -u +%FT%TZ)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git push origin datasets && exit 0
+            sleep $((i * 10))
+          done
+          echo "::error::push failed after 3 attempts"; exit 1
