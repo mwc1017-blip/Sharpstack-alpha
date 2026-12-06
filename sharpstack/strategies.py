@@ -1,0 +1,194 @@
+"""Deterministic strategies. Each maps a View (data <= close t) and current holdings
+to target weights. No discretion, no LLM in the decision path.
+
+All parameter grids are declared here, before any result is seen, and every
+combination is a counted trial for the deflated Sharpe ratio.
+"""
+
+from __future__ import annotations
+
+import itertools
+import random
+from dataclasses import dataclass, field
+
+from .market import View
+
+
+@dataclass
+class Strategy:
+    family: str
+    params: dict
+    kind: str = "strategy"  # or "benchmark"
+    rebalance_every: int = 1
+
+    @property
+    def id(self) -> str:
+        p = ",".join(f"{k}={v}" for k, v in sorted(self.params.items()))
+        return f"{self.family}({p})"
+
+    def is_rebalance_day(self, t: int) -> bool:
+        return t % self.rebalance_every == 0
+
+    def targets(self, v: View, holdings: dict[str, float], state: dict) -> dict[str, float] | None:
+        """Return target weights, or None to keep current holdings."""
+        raise NotImplementedError
+
+
+def _sma(xs: list[float]) -> float:
+    return sum(xs) / len(xs)
+
+
+def _btc_trend_ok(v: View, n: int = 100) -> bool:
+    c = v.closes("BTCUSDT", n)
+    return c is not None and c[-1] > _sma(c)
+
+
+@dataclass
+class TsMomBTC(Strategy):
+    """Long BTC when close > SMA(n), else cash."""
+
+    family: str = "tsmom_btc"
+
+    def targets(self, v, holdings, state):
+        c = v.closes("BTCUSDT", self.params["sma"])
+        if c is None:
+            return None
+        return {"BTCUSDT": 1.0} if c[-1] > _sma(c) else {}
+
+
+@dataclass
+class XSMomentum(Strategy):
+    """Weekly: hold the top-k of the liquid universe by trailing `lookback`-day return."""
+
+    family: str = "xs_mom"
+
+    def targets(self, v, holdings, state):
+        if self.params.get("trend_filter") and not _btc_trend_ok(v):
+            return {}
+        scored = [(r, s) for s in v.universe() if (r := v.ret(s, self.params["lookback"])) is not None]
+        scored.sort(reverse=True)
+        top = [s for _, s in scored[: self.params["k"]]]
+        return {s: 1.0 / self.params["k"] for s in top}
+
+
+@dataclass
+class XSReversal(Strategy):
+    """Every `rebalance_every` days: hold the bottom-k by trailing `lookback`-day return."""
+
+    family: str = "xs_rev"
+
+    def targets(self, v, holdings, state):
+        scored = [(r, s) for s in v.universe() if (r := v.ret(s, self.params["lookback"])) is not None]
+        scored.sort()
+        low = [s for _, s in scored[: self.params["k"]]]
+        return {s: 1.0 / self.params["k"] for s in low}
+
+
+@dataclass
+class Breakout(Strategy):
+    """Donchian: enter on close > prior `entry`-day high, exit on close < prior `exit`-day low
+    or close below entry*(1-stop). Max 10 positions at 10% each."""
+
+    family: str = "breakout"
+    slots: int = 10
+
+    def targets(self, v, holdings, state):
+        out = dict(holdings)
+        entries = state.setdefault("entry_px", {})
+        stop = self.params["stop"]
+        for s in list(out):
+            c = v.closes(s, self.params["exit"] + 1)
+            if c is None:
+                continue  # cannot evaluate (bad/missing bar): hold, engine records it
+            last = c[-1]
+            if last < min(c[:-1]) or (stop and last < entries.get(s, last) * (1 - stop)):
+                out.pop(s)
+                entries.pop(s, None)
+        if len(out) < self.slots:
+            cands = []
+            for s in v.universe():
+                if s in out:
+                    continue
+                c = v.closes(s, self.params["entry"] + 1)
+                if c is not None and c[-1] > max(c[:-1]):
+                    cands.append((v.ret(s, self.params["entry"]) or 0.0, s))
+            cands.sort(reverse=True)
+            for _, s in cands[: self.slots - len(out)]:
+                out[s] = 1.0 / self.slots
+                entries[s] = v.close(s)
+        return {s: 1.0 / self.slots for s in out}
+
+
+# ---------------- benchmarks ----------------
+
+@dataclass
+class Cash(Strategy):
+    family: str = "bench_cash"
+    kind: str = "benchmark"
+
+    def targets(self, v, holdings, state):
+        return {}
+
+
+@dataclass
+class HoldBTC(Strategy):
+    family: str = "bench_btc_hold"
+    kind: str = "benchmark"
+
+    def targets(self, v, holdings, state):
+        return {"BTCUSDT": 1.0}
+
+
+@dataclass
+class EqualWeight(Strategy):
+    family: str = "bench_ew_universe"
+    kind: str = "benchmark"
+    rebalance_every: int = 7
+
+    def targets(self, v, holdings, state):
+        u = v.universe()
+        return {s: 1.0 / len(u) for s in u}
+
+
+@dataclass
+class RandomK(Strategy):
+    """Null model for selection strategies: k random universe members, same rebalance."""
+
+    family: str = "bench_random_k"
+    kind: str = "benchmark"
+    rng: random.Random = field(default=None, repr=False)
+
+    def targets(self, v, holdings, state):
+        if self.rng is None:
+            self.rng = random.Random(self.params["seed"])
+        u = sorted(v.universe())
+        pick = self.rng.sample(u, min(self.params["k"], len(u)))
+        return {s: 1.0 / self.params["k"] for s in pick}
+
+
+def research_grid() -> list[Strategy]:
+    """Every strategy configuration that counts as a trial. Declared before results."""
+    out: list[Strategy] = []
+    for n in (20, 50, 100, 200):
+        out.append(TsMomBTC(params={"sma": n}))
+    for lb, k, tf in itertools.product((7, 14, 28, 56, 90), (3, 5, 10), (False, True)):
+        out.append(XSMomentum(params={"lookback": lb, "k": k, "trend_filter": tf}, rebalance_every=7))
+    for lb, k, rb in itertools.product((1, 3, 7), (3, 5, 10), (3, 7)):
+        out.append(XSReversal(params={"lookback": lb, "k": k, "rebalance": rb}, rebalance_every=rb))
+    for en, ex, st in itertools.product((20, 55), (10, 20), (0.0, 0.15)):
+        out.append(Breakout(params={"entry": en, "exit": ex, "stop": st}))
+    return out
+
+
+def benchmarks() -> list[Strategy]:
+    return [Cash(params={}), HoldBTC(params={}), EqualWeight(params={})]
+
+
+def build(family: str, params: dict) -> Strategy:
+    """Rebuild a strategy from its family and params (used by paper trading)."""
+    for s in research_grid() + benchmarks():
+        if s.family == family and s.params == params:
+            return s
+    if family == "bench_random_k":
+        return RandomK(params=params, rebalance_every=params.get("rebalance", 7))
+    raise KeyError(f"unknown strategy {family} {params}")

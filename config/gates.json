@@ -1,0 +1,20 @@
+{
+  "_note": "Pre-registered acceptance gates. Written and committed BEFORE the first research run. Changing them after seeing results requires a new commit that says so and a new ledger event; every past verdict stays in the ledger.",
+  "research_start": "2019-01-01",
+  "first_test_start": "2020-01-01",
+  "test_window_days": 182,
+  "holdout_start": "2025-12-01",
+  "switch_cost": 0.003,
+  "gates": {
+    "oos_sharpe_min": 0.5,
+    "oos_sharpe_must_exceed_benchmarks": ["bench_btc_hold", "bench_ew_universe"],
+    "dsr_min": 0.95,
+    "random_k_percentile_min": 0.95,
+    "holdout_sharpe_min": 0.0,
+    "stress_2x_cost_oos_sharpe_min": 0.0,
+    "min_round_trips_oos": 30,
+    "max_drawdown_oos_max": 0.60
+  },
+  "risk_limits_paper": {"max_weight": 0.35, "max_gross": 1.0, "min_adv": 5000000, "kill_dd": 0.40},
+  "capital_paper_usd": 100000
+}
