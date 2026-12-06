@@ -4,7 +4,7 @@ A deterministic quantitative research and **simulated** trading system. Its job 
 whether a real, cost-surviving statistical edge exists before any capital is involved. It has no
 live-order code, no wallet, no keys and no paid dependencies (Python standard library only).
 
-## First result (research run `1a0380f77daf8eff`, gates v2, data through 2026-12-04)
+## First result (research run `c7df744a94a30511`, gates v2.1, data through 2026-12-04)
 
 **No strategy passed the pre-registered gates. No edge has been demonstrated.**
 
@@ -13,31 +13,31 @@ later-delisted coins (698 symbols, 44,079 checksum-verified files). Walk-forward
 (OOS) 2019-12-31 to 2025-11-30 (12 folds, expanding train window). Holdout 2025-12-01 onward,
 evaluated once. All figures net of modelled fees, spread, impact and latency.
 
-| Family | OOS Sharpe | 95% CI | OOS max DD | Deflated SR | Excess Sharpe vs BTC | Excess DSR | Holdout Sharpe | Holdout return | Verdict |
-|---|---|---|---|---|---|---|---|---|---|
-| tsmom_btc (BTC above SMA) | 1.14 | 0.16 to 1.97 | 58.8% | 0.95 | -0.30 | 0.02 | 0.60 | +13.0% | rejected: excess DSR |
-| breakout (Donchian, alts) | 1.05 | 0.11 to 1.91 | 50.6% | 0.92 | -0.15 | 0.05 | 0.34 | +5.9% | rejected: DSR, excess DSR |
-| xs_mom (cross-sectional momentum) | 0.85 | -0.07 to 1.63 | 71.8% | 0.83 | 0.21 | 0.22 | 0.56 | +17.4% | rejected: DSR, excess DSR, < BTC, DD |
-| xs_rev (short-term reversal) | 0.09 | -0.59 to 0.84 | 98.5% | 0.19 | -0.89 | 0.00 | -1.39 | -70.0% | rejected: 9 gates |
-| *bench: BTC buy and hold* | 1.01 | 0.20 to 1.84 | 76.6% | | | | -1.20 | -49.6% | |
-| *bench: equal-weight top 30* | 0.55 | -0.19 to 1.34 | 88.0% | | | | -1.22 | -59.8% | |
+| Family | Own benchmark | OOS Sharpe | OOS max DD | Deflated SR | Avg exposure | Excess Sharpe vs matched benchmark | Excess DSR | Excess Sharpe vs BTC hold (ref.) | Holdout Sharpe | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| tsmom_btc (BTC above SMA) | BTC hold | 1.14 | 58.8% | 0.95 | 58% | 0.42 | 0.21 | -0.30 | 0.60 | rejected: excess DSR |
+| breakout (Donchian, alts) | EW universe | 1.05 | 50.6% | 0.92 | 46% | 0.87 | 0.62 | -0.15 | 0.34 | rejected: DSR, excess DSR |
+| xs_mom (cross-sectional momentum) | EW universe | 0.85 | 71.8% | 0.83 | 63% | 0.74 | 0.49 | 0.21 | 0.56 | rejected: DSR, excess DSR, DD |
+| xs_rev (short-term reversal) | EW universe | 0.09 | 98.5% | 0.19 | 99% | -1.16 | 0.00 | -0.89 | -1.39 | rejected: 8 gates |
+| *bench: BTC buy and hold* | | 1.01 | 76.6% | | 100% | | | | -1.20 | |
+| *bench: equal-weight top 30* | | 0.55 | 88.0% | | 100% | | | | -1.22 | |
 
 How to read it:
-- Gates v2 (approved by Matt 2026-12-06 after QA): the luck bar is a correlation-aware Monte Carlo
-  estimate of the best of 60 trials' Sharpe under the null (0.45 annualized; v1's 1.16 treated the
-  trials as independent), and a second gate requires the same test on excess return over BTC
-  buy-and-hold. BTC trend now clears the first (0.95) but its excess Sharpe over BTC is -0.30.
-- Trend rules (tsmom_btc, breakout) did not beat BTC buy-and-hold on return per unit risk with any
-  confidence (one-sided block-bootstrap p-values for mean daily excess return over BTC: 0.84 and 0.68; nowhere near significant).
-  What they did do is cut drawdowns: 59% and 51% vs 77% OOS, and a positive holdout year while BTC
-  fell 50%. That is risk control, not alpha, and it rests on one bear year.
+- Gates v2.1. The luck bar is a correlation-aware Monte Carlo estimate of the best of 60 trials'
+  Sharpe under the null (0.45 annualized; v1's 1.16 treated the trials as independent). On
+  simulated no-edge data with correlated, autocorrelated, fat-tailed trials its false-positive
+  rate was 2.5-8% against a 5% target (`reports/qa/mc_calibration.json`).
+- Each family is judged against its own benchmark, scaled to its average exposure: a BTC timing
+  rule that is 58% invested is compared with 58% BTC plus 42% cash, not with 100% BTC. On that
+  basis every trend rule shows positive excess (0.42 to 0.87), but none clears the luck bar for
+  excess return across 60 trials (0.75): excess DSR 0.21 to 0.62, needed 0.95.
+- What the trend rules did do is cut drawdowns (59% and 51% vs 77% for BTC) and stay positive in a
+  holdout year where BTC fell 50%. That is risk control, not demonstrated alpha, and it rests on
+  one bear year.
 - Short-term reversal loses badly after costs (2,068 round trips).
-- Pre-merge QA (`docs/QA_PRE_MERGE.md`) reproduced every number independently, found and fixed
-  five defects (none changed a verdict), and showed that the deflated-Sharpe bar ignores trial
-  correlation. With a correlation-aware Monte Carlo bar the trend rules do beat cash, but their
-  excess Sharpe over BTC buy-and-hold is negative (-0.30 tsmom_btc, -0.15 breakout).
-- Full detail: `reports/research.json`, `reports/dashboard.html`. Superseded runs are kept in
-  `reports/superseded/` and in the ledger.
+- Verdicts under gates v1 and v2 are kept in the ledger and in `reports/superseded/`; v2.1 changes
+  only the benchmarks (see `config/gates.json`). The original four families will not be tuned
+  further.
 
 ## Verify it yourself
 

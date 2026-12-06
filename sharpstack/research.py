@@ -45,6 +45,25 @@ def _run(panel, strat, i0, i1, cost_mult=1.0):
     return res, rets
 
 
+def _expo(res) -> dict:
+    """Gross exposure that earned each date's return (held at the previous close)."""
+    return dict(zip(res.dates[1:], res.exposure[:-1]))
+
+
+def family_benchmark(fam: str) -> str:
+    """The benchmark a family is judged against (gates v2.1): BTC for BTC timing, the
+    equal-weight liquid universe for altcoin strategies. BTC hold stays a reported reference."""
+    return GATES["gates"].get("benchmark_by_family", {}).get(fam, GATES["gates"]["excess_benchmark"])
+
+
+def matched_excess(strat: list[float], bench: list[float], exposure: list[float]) -> list[float]:
+    """Excess over an exposure-matched benchmark: the benchmark scaled to the strategy's average
+    gross exposure, the rest in cash at 0%. A strategy that is half in cash is compared with
+    half the benchmark, not all of it."""
+    beta = sum(exposure) / len(exposure) if exposure else 1.0
+    return [a - beta * b for a, b in zip(strat, bench)]
+
+
 def _folds(dates):
     g = GATES
     start = dt.date.fromisoformat(g["first_test_start"])
@@ -102,11 +121,23 @@ def run(log=print, n_random=40) -> dict:
     bench_pre = pre(series[next(b.id for b in benchmarks() if b.family == GATES["gates"]["excess_benchmark"])])
     bar_x = stats.mc_expected_max_sr([[a - b for a, b in zip(t, bench_pre)] for t in trial_pre],
                                      dm["block_days"], dm["reps"], dm["seed"])
+    folds = _folds(panel.dates)
+    oos_from, oos_to = folds[0][1], g["holdout_start"]
+    win = lambda r: _window(r, oos_from, oos_to)  # noqa: E731
+    # Gates v2.1: excess return is measured against each family's own benchmark, scaled to the
+    # strategy's average exposure. The null for it is the max Sharpe of the matched excess series
+    # over EVERY registered trial, all demeaned and resampled with the same blocks over the OOS
+    # window. White's Reality Check p-values (same nulls) are reported as a cross-check.
+    rc_null = stats.null_max_sr_draws([win(series[s.id]) for s in grid], dm["block_days"], dm["reps"], dm["seed"])
+    bser = {b.family: win(series[b.id]) for b in benchmarks()}
+    xs = [matched_excess(win(series[s.id]), bser[family_benchmark(s.family)], win(_expo(results[s.id])))
+          for s in grid]
+    rc_null_x = stats.null_max_sr_draws(xs, dm["block_days"], dm["reps"], dm["seed"])
+    bar_mx = sum(rc_null_x) / len(rc_null_x)
     for s in grid:
         ledger.append("strategy_registered", {"run_id": run_id, "strategy": s.id,
                                               "pre_holdout_sharpe": round(stats.sharpe(pre(series[s.id])), 4)})
 
-    folds = _folds(panel.dates)
     families = sorted({s.family for s in grid})
     report = {"run_id": run_id, "latest_bar": latest, "trials": len(trial_srs),
               "trials_this_run": len(grid), "folds": folds,
@@ -114,9 +145,11 @@ def run(log=print, n_random=40) -> dict:
               "expected_max_excess_sr_null_ann": bar_x * (365 ** 0.5),
               "expected_max_sr_v1_bailey_ann": stats.expected_max_sr(trial_srs) * (365 ** 0.5),
               "gates_version": GATES.get("version", 1),
+              "reality_check_null_p95_ann": _q95(rc_null),
+              "reality_check_null_p95_excess_ann": _q95(rc_null_x),
+              "expected_max_matched_excess_sr_null_ann": bar_mx * (365 ** 0.5),
               "families": {}, "benchmarks": {}}
 
-    oos_from, oos_to = folds[0][1], g["holdout_start"]
     for b in benchmarks():
         r = series[b.id]
         report["benchmarks"][b.family] = {
@@ -127,11 +160,12 @@ def run(log=print, n_random=40) -> dict:
 
     for fam in families:
         members = [s for s in grid if s.family == fam]
-        stitched, stitched_2x, picks, prev = [], [], [], None
+        stitched, stitched_2x, stitched_expo, picks, prev = [], [], [], [], None
         for tr_from, te_from, te_to in folds:
             best = max(members, key=lambda s: stats.sharpe(_window(series[s.id], tr_from, te_from)))
             picks.append({"test_from": te_from, "test_to": te_to, "strategy": best.id})
             seg = _window(series[best.id], te_from, te_to)
+            stitched_expo += _window(_expo(results[best.id]), te_from, te_to)
             if prev is not None and prev != best.id and seg:
                 seg[0] -= g["switch_cost"]
             stitched += seg
@@ -169,8 +203,18 @@ def run(log=print, n_random=40) -> dict:
         # kill switch check on stitched OOS
         dd = stats.max_drawdown(stitched)
         oos = stats.summary(stitched, trades)
+        fb = family_benchmark(fam)
+        mx = matched_excess(stitched, report["benchmarks"][fb]["oos_series"], stitched_expo)
+        sr_ = stats.sharpe(stitched, annualize=False)
+        sr_x = stats.sharpe(mx, annualize=False)
         fam_rep = {
             "oos": oos,
+            "benchmark": fb,
+            "avg_exposure": sum(stitched_expo) / len(stitched_expo),
+            "matched_excess_sharpe": stats.sharpe(mx),
+            "matched_excess_dsr": stats.psr(mx, bar_mx),
+            "reality_check_p": _rc_p(rc_null, sr_),
+            "excess_reality_check_p": _rc_p(rc_null_x, sr_x),
             "oos_2x_cost": stats.summary(stitched_2x),
             "dsr": stats.psr(stitched, bar),
             "dsr_v1_bailey": stats.dsr(stitched, trial_srs),
@@ -190,7 +234,10 @@ def run(log=print, n_random=40) -> dict:
         fam_rep["verdict"], fam_rep["reasons"] = _verdict(fam_rep, report["benchmarks"])
         report["families"][fam] = fam_rep
         ledger.append("strategy_accepted" if fam_rep["verdict"] == "accepted_for_paper" else "strategy_rejected",
-                      {"run_id": run_id, "family": fam, "reasons": fam_rep["reasons"],
+                      {"run_id": run_id, "family": fam, "reasons": fam_rep["reasons"], "benchmark": fb,
+                       "matched_excess_dsr": _r4(fam_rep["matched_excess_dsr"]),
+                       "reality_check_p": _r4(fam_rep["reality_check_p"]),
+                       "excess_reality_check_p": _r4(fam_rep["excess_reality_check_p"]),
                        "oos_sharpe": round(oos["sharpe"], 4), "dsr": round(fam_rep["dsr"], 4),
                        "excess_dsr": round(fam_rep["excess_dsr"], 4), "gates_version": GATES.get("version", 1),
                        "holdout_pick": hpick.id, "holdout_sharpe": round(fam_rep["holdout"]["sharpe"], 4)})
@@ -205,18 +252,38 @@ def run(log=print, n_random=40) -> dict:
     return report
 
 
+def _q95(d):
+    if not d:
+        return None
+    return sorted(d)[int(0.95 * len(d))] * (365 ** 0.5)
+
+
+def _rc_p(d, sr):
+    if not d:
+        return None
+    return (1 + sum(1 for x in d if x >= sr)) / (len(d) + 1)
+
+
+def _r4(x):
+    return None if x is None else round(x, 4)
+
+
 def _verdict(f, bench):
     gt = GATES["gates"]
     reasons = []
     oos = f["oos"]
     if oos["sharpe"] < gt["oos_sharpe_min"]:
         reasons.append("OOS_SHARPE_BELOW_MIN")
-    for b in gt["oos_sharpe_must_exceed_benchmarks"]:
+    must = [f["benchmark"]] if "benchmark_by_family" in gt else gt["oos_sharpe_must_exceed_benchmarks"]
+    for b in must:
         if oos["sharpe"] <= bench[b]["oos"]["sharpe"]:
             reasons.append(f"OOS_SHARPE_NOT_ABOVE_{b.upper()}")
     if f["dsr"] < gt["dsr_min"]:
         reasons.append("DSR_BELOW_MIN")
-    if "excess_dsr_min" in gt and f["excess_dsr"] < gt["excess_dsr_min"]:
+    if "benchmark_by_family" in gt:
+        if f["matched_excess_dsr"] < gt["excess_dsr_min"]:
+            reasons.append("EXCESS_VS_MATCHED_" + f["benchmark"].upper() + "_DSR_BELOW_MIN")
+    elif "excess_dsr_min" in gt and f["excess_dsr"] < gt["excess_dsr_min"]:
         reasons.append("EXCESS_VS_" + gt["excess_benchmark"].upper() + "_DSR_BELOW_MIN")
     if f["random_k_percentile"] is not None and f["random_k_percentile"] < gt["random_k_percentile_min"]:
         reasons.append("NOT_BETTER_THAN_RANDOM_SELECTION")

@@ -2,8 +2,10 @@
 #
 # Approved by Matt on 2026-12-06 on condition of QA and the merge of PR 1, so the schedule
 # becomes active only when this file reaches the default branch.
-# 04:30 UTC, not 02:30: Binance publishes each day's archive files between ~01:45 and
-# ~03:15 UTC (S3 LastModified, 2026-11-28 to 2026-12-05); 02:30 would often see a partial day.
+# 02:30 UTC as Matt asked (2026-12-06T03:49Z). Binance publishes each day's archive files between
+# ~01:45 and ~03:15 UTC (S3 LastModified, 2026-11-28 to 2026-12-05), so on some days the 02:30
+# run sees no new complete bar and does nothing. The 04:30 run is a catch-up: it is idempotent
+# (keyed events), acts only if a newer complete bar exists, and otherwise only records the check.
 #
 # Cost: GitHub-hosted runner minutes on a private repo come out of the account's included
 # monthly allowance; with no payment method, usage beyond it is blocked, not billed.
@@ -11,7 +13,8 @@
 name: paper-step
 on:
   schedule:
-    - cron: "30 4 * * *"
+    - cron: "30 2 * * *"
+    - cron: "30 4 * * *"   # catch-up for late archive files
   workflow_dispatch: {}
 permissions:
   contents: write

@@ -187,6 +187,25 @@ class TestUniverse(unittest.TestCase):
         self.assertNotIn("NEWUSDT", p.universe(i_list + 10))
         self.assertIn("NEWUSDT", p.universe(i_list + 40))
 
+    def test_half_published_trailing_day_is_dropped(self):
+        # regression: Binance publishes a day's files over ~1-2h; a run in that window saw the
+        # newest day for only some symbols, and the others looked delisted (forced exits)
+        raw = synth(n_days=150)
+        for s in ("AAAUSDT", "BBBUSDT", "CCCUSDT"):
+            raw[s] = raw[s][:-1]                      # 3 of 6 symbols not yet published
+        p = Panel(raw)
+        self.assertEqual(p.dropped_incomplete, [raw["BTCUSDT"][-1]["date"]])
+        self.assertEqual(p.dates[-1], raw["AAAUSDT"][-1]["date"])
+        self.assertEqual(p.last["AAAUSDT"], len(p.dates) - 1)  # not treated as delisted
+
+    def test_complete_trailing_day_is_kept(self):
+        raw = synth(n_days=150)
+        raw["AAAUSDT"] = raw["AAAUSDT"][:-1]          # one real delisting on the last day
+        raw = {**raw, **{f"X{i}USDT": synth(n_days=150, syms=(f"X{i}USDT",), seed=i)[f"X{i}USDT"] for i in range(20)}}
+        p = Panel(raw)                                # 1 of 26 missing = 3.8% < 5%: day kept
+        self.assertEqual(p.dropped_incomplete, [])
+        self.assertLess(p.last["AAAUSDT"], len(p.dates) - 1)
+
     def test_adv_uses_only_past(self):
         raw = synth()
         raw["AAAUSDT"][150]["quote_volume"] = 1e15

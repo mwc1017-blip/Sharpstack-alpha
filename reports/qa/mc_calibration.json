@@ -1,0 +1,87 @@
+{
+ "_note": "False-positive rate (edge 0) and power (edge 1.5) of the v2 Monte Carlo DSR gate, the v1 Bailey gate and White's Reality Check on simulated programmes with cross-trial correlation 0.7, AR(1) 0.1, GARCH(1,1), t(4) tails. Target false-positive rate 5%. Standard error at 200 sims about 1.5 points, at 1,000 sims about 0.7.",
+ "sims_200": [
+  {
+   "trials": 20,
+   "days": 1000,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.08,
+   "pass_rate_reality_check": 0.085,
+   "pass_rate_v1_gate": 0.07,
+   "mean_mc_bar_ann": 0.617142049548805
+  },
+  {
+   "trials": 60,
+   "days": 1000,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.025,
+   "pass_rate_reality_check": 0.02,
+   "pass_rate_v1_gate": 0.02,
+   "mean_mc_bar_ann": 0.7651803986274488
+  },
+  {
+   "trials": 60,
+   "days": 2500,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.035,
+   "pass_rate_reality_check": 0.05,
+   "pass_rate_v1_gate": 0.045,
+   "mean_mc_bar_ann": 0.4849532427115786
+  },
+  {
+   "trials": 120,
+   "days": 2500,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.045,
+   "pass_rate_reality_check": 0.055,
+   "pass_rate_v1_gate": 0.06,
+   "mean_mc_bar_ann": 0.5412007178491826
+  },
+  {
+   "trials": 60,
+   "days": 2500,
+   "true_edge_ann_sharpe": 1.5,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.84,
+   "pass_rate_reality_check": 0.84,
+   "pass_rate_v1_gate": 0.74,
+   "mean_mc_bar_ann": 0.4860611263078528
+  },
+  {
+   "trials": 60,
+   "days": 1000,
+   "true_edge_ann_sharpe": 1.5,
+   "sims": 200,
+   "pass_rate_mc_gate": 0.32,
+   "pass_rate_reality_check": 0.365,
+   "pass_rate_v1_gate": 0.27,
+   "mean_mc_bar_ann": 0.7781148490653387
+  }
+ ],
+ "sims_1000": [
+  {
+   "trials": 20,
+   "days": 1000,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 1000,
+   "pass_rate_mc_gate": 0.055,
+   "pass_rate_reality_check": 0.063,
+   "pass_rate_v1_gate": 0.04,
+   "mean_mc_bar_ann": 0.6168003646276848
+  },
+  {
+   "trials": 60,
+   "days": 2500,
+   "true_edge_ann_sharpe": 0.0,
+   "sims": 1000,
+   "pass_rate_mc_gate": 0.045,
+   "pass_rate_reality_check": 0.049,
+   "pass_rate_v1_gate": 0.046,
+   "mean_mc_bar_ann": 0.4860125738851413
+  }
+ ]
+}

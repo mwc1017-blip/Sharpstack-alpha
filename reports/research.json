@@ -1,5 +1,5 @@
 {
- "run_id": "1a0380f77daf8eff",
+ "run_id": "c7df744a94a30511",
  "latest_bar": "2026-12-04",
  "trials": 60,
  "trials_this_run": 60,
@@ -65,10 +65,13 @@
    "2025-12-01"
   ]
  ],
- "expected_max_sr_null_ann": 0.4541779618152922,
- "expected_max_excess_sr_null_ann": 0.533488610391728,
+ "expected_max_sr_null_ann": 0.4541779618152929,
+ "expected_max_excess_sr_null_ann": 0.5334886103917278,
  "expected_max_sr_v1_bailey_ann": 1.1633744644221606,
- "gates_version": 2,
+ "gates_version": 2.1,
+ "reality_check_null_p95_ann": 1.1134972802730643,
+ "reality_check_null_p95_excess_ann": 1.149987367747946,
+ "expected_max_matched_excess_sr_null_ann": 0.7464613657699273,
  "families": {
   "breakout": {
    "oos": {
@@ -86,6 +89,12 @@
     "round_trips": 504,
     "win_rate": 0.36507936507936506
    },
+   "benchmark": "bench_ew_universe",
+   "avg_exposure": 0.4563463531167723,
+   "matched_excess_sharpe": 0.8730741149308405,
+   "matched_excess_dsr": 0.6212659286536413,
+   "reality_check_p": 0.06387225548902195,
+   "excess_reality_check_p": 0.28542914171656686,
    "oos_2x_cost": {
     "days": 2161,
     "total_return": 7.469850397520986,
@@ -99,10 +108,10 @@
     "max_drawdown": 0.5435087042750573,
     "psr_vs_0": 0.989723823497562
    },
-   "dsr": 0.9241892352447894,
+   "dsr": 0.9241892352447891,
    "dsr_v1_bailey": 0.39373523628131835,
    "excess_sharpe_vs_benchmark": -0.15444319836240614,
-   "excess_dsr": 0.04740794072969934,
+   "excess_dsr": 0.047407940729699394,
    "random_k_percentile": 1.0,
    "picks": [
     {
@@ -2351,7 +2360,7 @@
    "verdict": "rejected",
    "reasons": [
     "DSR_BELOW_MIN",
-    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN"
+    "EXCESS_VS_MATCHED_BENCH_EW_UNIVERSE_DSR_BELOW_MIN"
    ]
   },
   "tsmom_btc": {
@@ -2370,6 +2379,12 @@
     "round_trips": 56,
     "win_rate": 0.25
    },
+   "benchmark": "bench_btc_hold",
+   "avg_exposure": 0.5756594169366034,
+   "matched_excess_sharpe": 0.4226714616981322,
+   "matched_excess_dsr": 0.21299442015627296,
+   "reality_check_p": 0.043912175648702596,
+   "excess_reality_check_p": 0.9321357285429142,
    "oos_2x_cost": {
     "days": 2161,
     "total_return": 7.739115092826166,
@@ -2383,10 +2398,10 @@
     "max_drawdown": 0.6035801288428281,
     "psr_vs_0": 0.9954998835167574
    },
-   "dsr": 0.9539717740223607,
+   "dsr": 0.9539717740223606,
    "dsr_v1_bailey": 0.47466123951033745,
    "excess_sharpe_vs_benchmark": -0.29557764094993305,
-   "excess_dsr": 0.023576098405156787,
+   "excess_dsr": 0.023576098405156842,
    "random_k_percentile": null,
    "picks": [
     {
@@ -4634,7 +4649,7 @@
    "excess_vs_btc_pvalue": 0.8411588411588412,
    "verdict": "rejected",
    "reasons": [
-    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN"
+    "EXCESS_VS_MATCHED_BENCH_BTC_HOLD_DSR_BELOW_MIN"
    ]
   },
   "xs_mom": {
@@ -4653,6 +4668,12 @@
     "round_trips": 488,
     "win_rate": 0.42213114754098363
    },
+   "benchmark": "bench_ew_universe",
+   "avg_exposure": 0.6323146701036909,
+   "matched_excess_sharpe": 0.7345643849959158,
+   "matched_excess_dsr": 0.4882580178177849,
+   "reality_check_p": 0.16766467065868262,
+   "excess_reality_check_p": 0.5129740518962076,
    "oos_2x_cost": {
     "days": 2161,
     "total_return": 2.657460308972021,
@@ -4666,10 +4687,10 @@
     "max_drawdown": 0.7329527882742698,
     "psr_vs_0": 0.9573135242170234
    },
-   "dsr": 0.8334028434822055,
+   "dsr": 0.8334028434822051,
    "dsr_v1_bailey": 0.22321526164729916,
    "excess_sharpe_vs_benchmark": 0.21042285786425047,
-   "excess_dsr": 0.21502447184359885,
+   "excess_dsr": 0.21502447184359913,
    "random_k_percentile": 1.0,
    "picks": [
     {
@@ -6917,9 +6938,8 @@
    "excess_vs_btc_pvalue": 0.2947052947052947,
    "verdict": "rejected",
    "reasons": [
-    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
     "DSR_BELOW_MIN",
-    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN",
+    "EXCESS_VS_MATCHED_BENCH_EW_UNIVERSE_DSR_BELOW_MIN",
     "DRAWDOWN_ABOVE_MAX"
    ]
   },
@@ -6939,6 +6959,12 @@
     "round_trips": 2068,
     "win_rate": 0.46421663442940037
    },
+   "benchmark": "bench_ew_universe",
+   "avg_exposure": 0.984817507858636,
+   "matched_excess_sharpe": -1.159662159336573,
+   "matched_excess_dsr": 2.498937167194626e-06,
+   "reality_check_p": 0.874251497005988,
+   "excess_reality_check_p": 1.0,
    "oos_2x_cost": {
     "days": 2161,
     "total_return": -0.9611386310253556,
@@ -6952,7 +6978,7 @@
     "max_drawdown": 0.9932396003355548,
     "psr_vs_0": 0.40999040622067573
    },
-   "dsr": 0.19033054996906962,
+   "dsr": 0.19033054996906917,
    "dsr_v1_bailey": 0.004667408643968696,
    "excess_sharpe_vs_benchmark": -0.8936538338822231,
    "excess_dsr": 0.00025265734904234005,
@@ -9204,10 +9230,9 @@
    "verdict": "rejected",
    "reasons": [
     "OOS_SHARPE_BELOW_MIN",
-    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
     "OOS_SHARPE_NOT_ABOVE_BENCH_EW_UNIVERSE",
     "DSR_BELOW_MIN",
-    "EXCESS_VS_BENCH_BTC_HOLD_DSR_BELOW_MIN",
+    "EXCESS_VS_MATCHED_BENCH_EW_UNIVERSE_DSR_BELOW_MIN",
     "NOT_BETTER_THAN_RANDOM_SELECTION",
     "HOLDOUT_SHARPE_NOT_POSITIVE",
     "FAILS_2X_COST_STRESS",

@@ -180,3 +180,64 @@ gate. Research run `1a0380f77daf8eff`: bar 0.454 (numpy QA script 0.429; the dif
 Monte Carlo noise and sampling length), excess bar 0.533 (QA 0.520). DSR: tsmom_btc 0.954,
 breakout 0.924, xs_mom 0.833, xs_rev 0.190. Excess DSR: 0.024, 0.047, 0.215, 0.000. Still 0 of 4
 qualified. Grid entries may no longer be removed, so every registered trial stays in the bootstrap.
+
+## Update: Matt's pre-merge conditions (2026-12-06T03:49Z) and gates v2.1
+
+### Regression tests for the two corrected data bugs
+
+| Bug | Test (tests/test_core.py) | What it pins |
+|---|---|---|
+| >4x price jumps hid crash losses | `test_crash_bar_is_marked_not_hidden` (existing) | A suspect-jump bar still marks the position at min(close, last), so a -80% crash shows as a loss |
+| Half-published trailing day looked like mass delistings | `test_half_published_trailing_day_is_dropped`, `test_complete_trailing_day_is_kept` (new) | A last day with under 95% of the prior day's symbols is dropped; a complete last day is kept |
+
+### Is the Monte Carlo gate calibrated?
+
+`scripts/qa_mc_calibration.py` simulates research programmes where no trial has an edge, with
+the features that matter: a common factor giving cross-trial correlation 0.7, AR(1) 0.1 serial
+dependence, GARCH(1,1) volatility clustering and Student-t(4) tails. It picks the best trial
+in-sample (worst-case selection) and applies each gate. The pass rate under no edge is the
+false-positive rate (target 5%); a power scenario gives one trial a true Sharpe of 1.5.
+Results in `reports/qa/mc_calibration.json`.
+
+| Trials | Days | True Sharpe | Sims | Mean MC bar | Pass: v2 MC-DSR | Pass: v1 Bailey | Pass: Reality Check |
+|---|---|---|---|---|---|---|---|
+| 20 | 1,000 | 0 | 1,000 | 0.62 | **5.5%** | 4.0% | 6.3% |
+| 60 | 2,500 | 0 | 1,000 | 0.49 | **4.5%** | 4.6% | 4.9% |
+| 20 | 1,000 | 0 | 200 | 0.62 | 8.0% | 7.0% | 8.5% |
+| 60 | 1,000 | 0 | 200 | 0.77 | 2.5% | 2.0% | 2.0% |
+| 60 | 2,500 | 0 | 200 | 0.49 | 3.5% | 4.5% | 5.0% |
+| 120 | 2,500 | 0 | 200 | 0.54 | 4.5% | 6.0% | 5.5% |
+| 60 | 2,500 | 1.5 | 200 | 0.49 | 84% (power) | 74% | 84% |
+| 60 | 1,000 | 1.5 | 200 | 0.78 | 32% (power) | 27% | 37% |
+
+Reading: the v2 gate holds its 5% false-positive rate across sample length, trial count,
+correlation, serial dependence and fat tails (standard error 0.7 points at 1,000 sims). Our case
+(60 trials, about 2,200 OOS days) sits next to the 60 x 2,500 row: 4.5%. It has more power than the
+v1 gate (84% vs 74%), which is the point of the change. A real 1.5-Sharpe edge is found only 32%
+of the time on under 3 years of data: short samples cannot prove an edge, whatever the method.
+The preliminary 25% false-positive figure seen at 20 simulations was noise. White's Reality
+Check on the same null gives the same answer, so it is reported as a cross-check, not gated.
+
+Cumulative multiple testing: the null is the max over every trial ever registered in the ledger
+(the run refuses to start if any registered trial is missing from the grid), so each new trial
+raises the bar for all. Limits: the 20-day block bootstrap keeps dependence up to about a month;
+longer regimes are not resampled. Simulated returns are not crypto returns.
+
+### Appropriate benchmark per strategy (gates v2.1)
+
+BTC timing (tsmom_btc) is judged against BTC hold; the altcoin families against the equal-weight
+liquid universe. Excess return is measured against that benchmark scaled to the strategy's average
+exposure (a rule 58% invested is compared with 58% BTC + 42% cash), with its own block-bootstrap
+null over all 60 trials (bar 0.75 annualized). BTC hold stays a reported reference for all.
+Research run `c7df744a94a30511`, reproduced byte-for-byte from a fresh copy
+(sha256 043e2950...91ad4):
+
+| Family | Own benchmark | Avg exposure | Excess Sharpe vs matched | Excess DSR | Reality Check p (raw / excess) | Verdict |
+|---|---|---|---|---|---|---|
+| tsmom_btc | BTC hold | 58% | 0.42 | 0.21 | 0.044 / 0.93 | rejected: excess DSR |
+| breakout | EW universe | 46% | 0.87 | 0.62 | 0.064 / 0.29 | rejected: DSR, excess DSR |
+| xs_mom | EW universe | 63% | 0.74 | 0.49 | 0.17 / 0.51 | rejected: DSR, excess DSR, drawdown |
+| xs_rev | EW universe | 99% | -1.16 | 0.00 | 0.87 / 1.00 | rejected: 8 gates |
+
+Still 0 of 4. v1 and v2 verdicts stay in the ledger; the v2 report is in
+`reports/superseded/run3-1a0380f7-gates-v2-research.json`.

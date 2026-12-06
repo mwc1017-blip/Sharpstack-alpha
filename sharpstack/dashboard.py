@@ -103,7 +103,10 @@ def build() -> Path:
         reasons = "" if is_b else ", ".join(f["reasons"])
         return (f"<tr class='{cls}'><td>{k}</td><td>{num(o['sharpe'])}</td><td>{num(o['sharpe_ci95'][0])} to {num(o['sharpe_ci95'][1])}</td>"
                 f"<td>{pct(o['cagr'])}</td><td>{pct(o['max_drawdown'])}</td><td>{'' if is_b else num(f['dsr'])}</td>"
-                f"<td>{'' if is_b else num(f.get('excess_sharpe_vs_benchmark'))}</td><td>{'' if is_b else num(f.get('excess_dsr'))}</td>"
+                f"<td>{'' if is_b else html.escape(f.get('benchmark', 'bench_btc_hold').replace('bench_', ''))}</td>"
+                f"<td>{'' if is_b or 'avg_exposure' not in f else pct(f['avg_exposure'], 0)}</td>"
+                f"<td>{'' if is_b else num(f.get('matched_excess_sharpe'))}</td><td>{'' if is_b else num(f.get('matched_excess_dsr'))}</td>"
+                f"<td>{'' if is_b else num(f.get('excess_sharpe_vs_benchmark'))}</td>"
                 f"<td>{'' if is_b or f.get('random_k_percentile') is None else pct(f['random_k_percentile'], 0)}</td>"
                 f"<td>{'' if is_b else num(f['oos_2x_cost']['sharpe'])}</td><td>{o.get('round_trips', '')}</td>"
                 f"<td>{num(ho['sharpe'])}</td><td>{pct(ho['total_return'])}</td><td>{pct(ho['max_drawdown'])}</td>"
@@ -126,8 +129,8 @@ def build() -> Path:
 <div class="kpi"><span>Data files verified</span><b>{manifest.get('files_verified', 'n/a')}</b><small>{len(manifest.get('files_refused', {}))} not published yet or missing (HTTP 404); {sum(1 for v in manifest.get('files_refused', {}).values() if v == 'checksum_mismatch')} checksum failures</small></div>
 </div></header>
 <section><h2>Research verdicts (walk-forward OOS {labels[0]} to {labels[-1]}; holdout {R.get('folds') and '2025-12-01'} onward)</h2>
-<div class="tw"><table><thead><tr><th>Strategy family</th><th>OOS Sharpe</th><th>95% CI (block bootstrap)</th><th>CAGR</th><th>Max DD</th><th>Deflated SR</th><th>Excess Sharpe vs BTC</th><th>Excess DSR vs BTC</th><th>Beats random-k</th><th>Sharpe at 2x costs</th><th>Round trips</th><th>Holdout Sharpe</th><th>Holdout return</th><th>Holdout max DD</th><th>Verdict</th></tr></thead><tbody>{table}</tbody></table></div>
-<p class="note">Gates v{R.get('gates_version', 1)}. Luck bar = expected maximum Sharpe of the best of {R['trials']} correlated trials under the null, by joint block bootstrap: {num(R['expected_max_sr_null_ann'])} annualized ({num(R.get('expected_max_excess_sr_null_ann'))} for excess over BTC; the v1 bar was {num(R.get('expected_max_sr_v1_bailey_ann'))}). Deflated SR = probability the OOS Sharpe beats that bar; both it and the excess version must reach 0.95. Gates: config/gates.json.</p>
+<div class="tw"><table><thead><tr><th>Strategy family</th><th>OOS Sharpe</th><th>95% CI (block bootstrap)</th><th>CAGR</th><th>Max DD</th><th>Deflated SR</th><th>Own benchmark</th><th>Avg exposure</th><th>Excess Sharpe vs matched benchmark</th><th>Excess DSR (gate)</th><th>Excess Sharpe vs BTC hold (reference)</th><th>Beats random-k</th><th>Sharpe at 2x costs</th><th>Round trips</th><th>Holdout Sharpe</th><th>Holdout return</th><th>Holdout max DD</th><th>Verdict</th></tr></thead><tbody>{table}</tbody></table></div>
+<p class="note">Gates v{R.get('gates_version', 1)}. Luck bar = expected maximum Sharpe of the best of {R['trials']} correlated trials under the null, by joint block bootstrap: {num(R['expected_max_sr_null_ann'])} annualized (the v1 bar was {num(R.get('expected_max_sr_v1_bailey_ann'))}). Each family is judged against its own benchmark (BTC hold for BTC timing, the equal-weight universe for altcoin strategies), scaled to the strategy's average exposure; the luck bar for that excess is {num(R.get('expected_max_matched_excess_sr_null_ann'))}. Deflated SR = probability the OOS Sharpe beats the bar; both must reach 0.95. The gate's false-positive rate on simulated no-edge data was 2.5-8% (reports/qa/mc_calibration.json). Gates: config/gates.json.</p>
 {chart_eq}{chart_dd}
 <details><summary>Configuration chosen in each walk-forward fold</summary><div class="tw"><table><thead><tr><th>Family</th><th>Holdout / paper pick</th><th>Fold picks</th></tr></thead><tbody>{picks}</tbody></table></div></details>
 </section>
