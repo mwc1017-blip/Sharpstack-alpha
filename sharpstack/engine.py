@@ -63,6 +63,7 @@ class Portfolio:
         self.c = costs or CostModel()
         self.lim = limits or RiskLimits()
         self.cash = capital
+        self.capital0 = capital
         self.qty: dict[str, float] = {}
         self.cost_basis: dict[str, float] = {}   # total cost incl. costs, for realized P/L
         self.opened: dict[str, str] = {}
@@ -151,7 +152,11 @@ class Portfolio:
             notional = abs(delta)
             if full_exit:
                 notional = self.qty[sym] * bar.open
-            filled = self.c.clip(notional, adv)
+            # Costs and liquidity caps are modelled for an account of the starting size: a
+            # backtest that compounds to millions would otherwise be charged impact that a
+            # $100k account never pays. Capacity above the starting size is not assessed.
+            scale = min(1.0, self.capital0 / eq_prev) if eq_prev > 0 else 1.0
+            filled = self.c.clip(notional * scale, adv) / scale
             if filled < notional - 1e-6:
                 self.counts["partial_fills"] += 1
                 self._ev("order_failed", date, symbol=sym, reason="adv_cap_partial",
@@ -159,7 +164,7 @@ class Portfolio:
                 carry[sym] = w
             if filled <= 0:
                 continue
-            bps = self.c.per_side_bps(filled, adv, sigma)
+            bps = self.c.per_side_bps(filled * scale, adv, sigma)
             if delta < 0 or full_exit:
                 px = bar.open * (1 - bps / 1e4)
                 units = min(self.qty.get(sym, 0.0), filled / bar.open)

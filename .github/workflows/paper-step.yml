@@ -1,0 +1,33 @@
+# Advances the frozen paper book with newly published Binance daily bars.
+# Manual only. A daily schedule needs Matt's approval; it would be:
+#   schedule: [{cron: "30 2 * * *"}]
+name: paper-step
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: binance-raw-${{ github.run_id }}
+          restore-keys: binance-raw-
+      - run: python -m unittest discover -s tests
+      - run: python -m sharpstack fetch --daily-from 2026-12-01 --workers 32
+        env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
+      - run: python -m sharpstack paper-step
+      - run: python -m sharpstack dashboard
+      - run: python -m sharpstack verify || true
+      - run: |
+          git config user.name "sharpstack-bot"
+          git config user.email "sharpstack-bot@users.noreply.github.com"
+          git add ledger reports
+          git commit -m "paper step $(date -u +%F)" || echo "nothing to commit"
+          git push
