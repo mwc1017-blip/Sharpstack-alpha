@@ -68,7 +68,7 @@ def svg_lines(series: dict[str, list[float]], labels: list[str], title: str, log
     for idx, (name, s) in enumerate(series.items()):
         pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(s) if v is not None and (not log or v > 0))
         parts.append(f'<polyline points="{pts}" class="line s{idx}" fill="none" stroke-width="2"/>')
-        if s:
+        if s and len(series) <= 4:
             parts.append(f'<text x="{X(len(s) - 1) + 6:.1f}" y="{Y(s[-1]) + 4:.1f}" class="dl">{html.escape(name)}</text>')
     parts.append(f'<line class="xh" x1="0" x2="0" y1="{pt}" y2="{h - pb}" visibility="hidden"/>')
     parts.append(f'<rect x="{pl}" y="{pt}" width="{w - pl - pr}" height="{h - pt - pb}" fill="transparent" class="hit"/>')
@@ -122,7 +122,7 @@ def build() -> Path:
 <div class="kpi"><span>Trials counted</span><b>{R['trials']}</b></div>
 <div class="kpi"><span>Accepted for paper</span><b>{sum(1 for f in R['families'].values() if f['verdict'].startswith('accepted'))} of {len(R['families'])}</b></div>
 <div class="kpi"><span>Ledgers</span><b class="{'good' if status_ok else 'bad'}">{'chain OK' if status_ok else 'TAMPERED'}</b><small>research {led_r['records']} / paper {led_p['records']} records</small></div>
-<div class="kpi"><span>Data files verified</span><b>{manifest.get('files_verified', 'n/a')}</b><small>{len(manifest.get('files_refused', {}))} refused</small></div>
+<div class="kpi"><span>Data files verified</span><b>{manifest.get('files_verified', 'n/a')}</b><small>{len(manifest.get('files_refused', {}))} not published yet or missing (HTTP 404); {sum(1 for v in manifest.get('files_refused', {}).values() if v == 'checksum_mismatch')} checksum failures</small></div>
 </div></header>
 <section><h2>Research verdicts (walk-forward OOS {labels[0]} to {labels[-1]}; holdout {R.get('folds') and '2025-12-01'} onward)</h2>
 <div class="tw"><table><thead><tr><th>Strategy family</th><th>OOS Sharpe</th><th>95% CI (block bootstrap)</th><th>CAGR</th><th>Max DD</th><th>Deflated SR</th><th>Beats random-k</th><th>Sharpe at 2x costs</th><th>Round trips</th><th>Holdout Sharpe</th><th>Holdout return</th><th>Holdout max DD</th><th>Verdict</th></tr></thead><tbody>{table}</tbody></table></div>

@@ -26,6 +26,9 @@ def main(argv=None) -> int:
     f.add_argument("--daily-from", default=None)
     f.add_argument("--workers", type=int, default=32)
     f.add_argument("--symbols", default=None, help="comma-separated; default all USDT pairs")
+    n = sub.add_parser("note", help="append a human-readable note to a ledger")
+    n.add_argument("ledger", choices=["research", "paper"])
+    n.add_argument("text")
     for c in ("quality", "research", "paper-init", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
@@ -33,6 +36,9 @@ def main(argv=None) -> int:
     if a.cmd == "fetch":
         from .data import fetch
         fetch(a.symbols.split(",") if a.symbols else None, workers=a.workers, daily_from=a.daily_from)
+    elif a.cmd == "note":
+        from .ledger import Ledger
+        print(Ledger(ROOT / "ledger" / f"{a.ledger}.jsonl").append("note", {"text": a.text}))
     elif a.cmd == "quality":
         from .market import Panel
         p = Panel.load()

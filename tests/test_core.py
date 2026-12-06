@@ -110,6 +110,12 @@ class TestExecution(unittest.TestCase):
         self.assertGreater(c.per_side_bps(1e6, 1e7, 0.05), c.per_side_bps(1e3, 1e7, 0.05))
         self.assertAlmostEqual(CostModel(cost_mult=2).per_side_bps(1e4, 1e9, 0.03), 2 * c.per_side_bps(1e4, 1e9, 0.03))
 
+    def test_btc_benchmark_fully_invested(self):
+        # regression: the 35% alt cap was applied to the BTC benchmark in the first research run
+        p = Panel(synth())
+        res = Portfolio(p, HoldBTC(params={}), limits=RiskLimits(kill_dd=None)).run(100, 120)
+        self.assertGreater(res.exposure[-1], 0.97)
+
     def test_no_leverage(self):
         p = Panel(synth())
         res = Portfolio(p, XSMomentum(params={"lookback": 7, "k": 3, "trend_filter": False}, rebalance_every=7),

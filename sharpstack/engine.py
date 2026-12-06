@@ -24,11 +24,13 @@ from .market import Panel
 from .strategies import Strategy
 
 EPS = 1e-12
+MAJORS = frozenset({"BTCUSDT", "ETHUSDT"})
 
 
 @dataclass
 class RiskLimits:
-    max_weight: float = 0.35        # per position
+    max_weight: float = 0.35        # per position, alts
+    major_max_weight: float = 1.0   # per position for MAJORS (deepest books on the venue)
     max_gross: float = 1.0          # no leverage, long-only spot
     min_adv: float = 5e6            # USD quote volume; below this new buys are rejected
     min_trade_frac: float = 0.02    # ignore rebalancing adjustments smaller than 2% of equity
@@ -239,9 +241,10 @@ class Portfolio:
                 if sym in cur:
                     final[sym] = cur[sym]  # cannot act on it: keep what we hold
                 continue
-            if w > self.lim.max_weight:
-                self._ev("signal_clipped", date, symbol=sym, target=round(w, 4), cap=self.lim.max_weight)
-                w = self.lim.max_weight
+            cap = self.lim.major_max_weight if sym in MAJORS else self.lim.max_weight
+            if w > cap:
+                self._ev("signal_clipped", date, symbol=sym, target=round(w, 4), cap=cap)
+                w = cap
             final[sym] = w
         gross = sum(final.values())
         if gross > self.lim.max_gross:

@@ -85,6 +85,7 @@ def step(panel: Panel | None = None) -> dict:
     if start not in panel.index:
         out["status"] = "awaiting_first_bar"
         ledger.append("paper_step", {"latest_bar": latest, "status": out["status"]})
+        (ROOT / "reports" / "paper.json").write_text(json.dumps(out, indent=1))
         return out
     recorded: dict[str, str] = {}   # strategy -> last recorded date
     digests: dict[str, dict] = {}   # strategy -> {date: digest}

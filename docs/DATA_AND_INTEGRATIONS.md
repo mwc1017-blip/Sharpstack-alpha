@@ -41,7 +41,7 @@ were not verified in this pass ([Alpaca market data docs](https://docs.alpaca.ma
 | Lean (QuantConnect) | Full platform | C#/Docker; data licensing. |
 | zipline-reloaded | Equities | Bundles and calendars; not 24/7 crypto. |
 
-Decision: standard-library Python, about 1,500 lines, so every number can be traced to a line of
+Decision: standard-library Python, about 1,850 lines, so every number can be traced to a line of
 code and the whole system runs with zero dependencies. Any of the above can replace the engine
 later if a strategy survives and needs intraday data.
 
