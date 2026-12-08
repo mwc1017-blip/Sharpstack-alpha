@@ -4,8 +4,8 @@ Each collector takes (net, store, ctx) and returns a list of raw response record
 stored verbatim (except very deep order books, which are cut to TOP_LEVELS per side and say so);
 features are derived later by research code, so a parsing mistake never loses data.
 
-Survivorship: Solana tokens are tracked from the moment we first see them, whatever happens to
-them afterwards. Dead tokens show up as empty DexScreener answers, which are recorded too.
+Sampling: Solana tokens are tracked from the moment we first see them, whatever happens to
+them afterwards (no post-sighting exclusion; this is not a survivorship-free census). Dead tokens show up as empty DexScreener answers, which are recorded too.
 The sample is "pools listed as new or trending at each run time", which is chosen by clock time,
 not by outcome. It is not a census of every launch.
 """
@@ -25,7 +25,7 @@ TOP_LEVELS = 50
 
 TRACK_FULL_HOURS = 48      # every run while younger than this
 TRACK_DAYS = 30            # then once a day (the 00 UTC run) until this age
-NEW_POOL_PAGES = 1         # 20 pools per page
+NEW_POOL_PAGES = 3         # 20 pools per page; 3 pages = 39 s at GeckoTerminal's keyless pace
 SAFETY_MAX_PER_RUN = 40
 HOLDERS_RESOLVED = 20
 
@@ -72,7 +72,24 @@ def solana_pools(net: Net, store: Store, ctx: dict) -> list[dict]:
                 new_rows.append(row)
     store.add_first_seen(new_rows)
     ctx["new_mints"] = [r["mint"] for r in new_rows]
+    cov = launch_coverage([p for r in recs if r["list"] == "new_pools" for p in parse_gt_pools(r.get("body"))],
+                          ctx.get("expected_every_hours", 2.0))
+    cov.update(observed_at=recs[0]["observed_at"] if recs else None, new_first_seen=len(new_rows))
+    store.append_state("coverage.jsonl", [cov])
     return recs
+
+
+def launch_coverage(pools: list[dict], interval_h: float) -> dict:
+    """How much of the launch flow one run sees. The new-pools list is newest first: if its n pools
+    span s seconds of creation time, pools appear at about n/s per second, and a run every
+    interval_h hours sees n of roughly n/s * interval_h * 3600 pools created in between."""
+    ts = sorted(_ts(p["pool_created_at"]).timestamp() for p in pools if p.get("pool_created_at"))
+    if len(ts) < 2 or ts[-1] <= ts[0]:
+        return {"pools": len(ts), "span_s": None, "est_pools_per_hour": None, "est_coverage": None}
+    span = ts[-1] - ts[0]
+    rate_h = (len(ts) - 1) / span * 3600
+    return {"pools": len(ts), "span_s": round(span, 1), "est_pools_per_hour": round(rate_h, 1),
+            "est_coverage": round(min(1.0, len(ts) / (rate_h * interval_h)), 5)}
 
 
 def parse_gt_pools(body) -> list[dict]:
@@ -194,7 +211,8 @@ SHADOW_HORIZONS_H = (24, 168)
 
 
 def jupiter_shadow(net: Net, store: Store, ctx: dict) -> list[dict]:
-    """Survivorship-free forward record of EXECUTABLE round trips for E4.
+    """Forward record of EXECUTABLE round trips for E4. No token is dropped after first sight;
+    the population is "tokens visible in GeckoTerminal's lists at run time", not all launches.
 
     Entry: a $100 USDC->token Jupiter quote at first sight, for every new token whose pool had
     at least $10k liquidity (no other screen: E4's screens are applied in analysis, so no
@@ -215,7 +233,9 @@ def jupiter_shadow(net: Net, store: Store, ctx: dict) -> list[dict]:
         recs.append(r)
         b = r.get("body") or {}
         new_entries.append({"mint": m, "at": r["observed_at"], "usd": SHADOW_USD, "out_raw": b.get("outAmount"),
-                            "price_impact": b.get("priceImpact"), "router": b.get("router"),
+                            "price_impact": b.get("priceImpact"), "price_impact_pct": b.get("priceImpactPct"),
+                            "out_usd": b.get("outUsdValue"), "router": b.get("router"),
+                            "error": b.get("errorMessage") or b.get("error") or r.get("error"),
                             "ok": bool(b.get("outAmount")) and not r.get("error")})
     store.append_state("e4_entries.jsonl", new_entries)
 
@@ -235,10 +255,42 @@ def jupiter_shadow(net: Net, store: Store, ctx: dict) -> list[dict]:
         recs.append(r)
         b = r.get("body") or {}
         exits.append({"mint": e["mint"], "horizon_h": h, "at": r["observed_at"], "usd_out_raw": b.get("outAmount"),
+                      "price_impact_pct": b.get("priceImpactPct"),
                       "ok": bool(b.get("outAmount")) and not r.get("error"),
                       "error": b.get("errorMessage") or r.get("error")})
     store.append_state("e4_exits.jsonl", exits)
     return recs
+
+
+def e4_outcomes(first_seen: dict, entries: list[dict], exits: list[dict], now, horizons=SHADOW_HORIZONS_H) -> dict:
+    """Every first-seen token gets exactly one outcome per horizon; nothing is excluded.
+    below_reserve: under the $10k entry floor (kept, with its reserve) | entry_no_quote: Jupiter
+    could not route $100 in | pending: horizon not reached | exit_backlog: due but not yet quoted |
+    exit_no_route: no route out = total loss | exit_ok: quoted, with gross USD return."""
+    ent = {e["mint"]: e for e in entries}
+    ex = {(x["mint"], x["horizon_h"]): x for x in exits}
+    out = {h: {"below_reserve": 0, "not_entered_cap": 0, "entry_no_quote": 0, "pending": 0, "exit_backlog": 0,
+               "exit_no_route": 0, "exit_ok": 0, "returns": []} for h in horizons}
+    for m, row in first_seen.items():
+        e = ent.get(m)
+        for h in horizons:
+            o = out[h]
+            if e is None:
+                k = "below_reserve" if (row.get("reserve_usd_at_first_sight") or 0) < SHADOW_MIN_RESERVE_USD else "not_entered_cap"
+                o[k] += 1
+            elif not e.get("ok"):
+                o["entry_no_quote"] += 1
+            elif (now - _ts(e["at"])).total_seconds() < h * 3600:
+                o["pending"] += 1
+            elif (m, h) not in ex:
+                o["exit_backlog"] += 1
+            elif not ex[(m, h)].get("ok"):
+                o["exit_no_route"] += 1
+                o["returns"].append(-1.0)
+            else:
+                o["exit_ok"] += 1
+                o["returns"].append(int(ex[(m, h)]["usd_out_raw"]) / 1e6 / e["usd"] - 1)
+    return out
 
 
 # ---------------------------------------------------------------------------- Solana: wallet activity

@@ -139,3 +139,35 @@ class TestSolanaCollectors(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoverageAndOutcomes(unittest.TestCase):
+    def test_launch_coverage(self):
+        from sharpstack.collect.sources import launch_coverage
+        pools = [{"pool_created_at": f"2026-12-08T10:00:{s:02d}Z"} for s in range(0, 60, 3)]  # 20 pools in 57 s
+        c = launch_coverage(pools, 2.0)
+        self.assertEqual(c["pools"], 20)
+        self.assertAlmostEqual(c["est_pools_per_hour"], 19 / 57 * 3600, places=0)
+        self.assertLess(c["est_coverage"], 0.01)
+        self.assertIsNone(launch_coverage(pools[:1], 2.0)["est_coverage"])
+
+    def test_every_token_gets_an_outcome(self):
+        import datetime as dt
+        from sharpstack.collect.sources import e4_outcomes
+        now = dt.datetime(2026, 12, 20, tzinfo=dt.timezone.utc)
+        seen = {m: {"reserve_usd_at_first_sight": r} for m, r in
+                [("small", 500), ("capped", 50_000), ("noq", 20_000), ("dead", 20_000), ("ok", 20_000), ("new", 20_000)]}
+        entries = [{"mint": "noq", "ok": False, "at": "2026-12-01T00:00:00Z", "usd": 100},
+                   {"mint": "dead", "ok": True, "at": "2026-12-01T00:00:00Z", "usd": 100},
+                   {"mint": "ok", "ok": True, "at": "2026-12-01T00:00:00Z", "usd": 100},
+                   {"mint": "new", "ok": True, "at": "2026-12-19T12:00:00Z", "usd": 100}]
+        exits = [{"mint": "dead", "horizon_h": 24, "ok": False},
+                 {"mint": "ok", "horizon_h": 24, "ok": True, "usd_out_raw": "80000000"}]
+        o = e4_outcomes(seen, entries, exits, now)
+        d = o[24]
+        self.assertEqual((d["below_reserve"], d["not_entered_cap"], d["entry_no_quote"], d["exit_no_route"],
+                          d["exit_ok"], d["pending"]), (1, 1, 1, 1, 1, 1))
+        self.assertEqual([round(x, 9) for x in sorted(d["returns"])], [-1.0, -0.2])
+        self.assertEqual(o[168]["exit_backlog"], 2)  # due, not yet quoted: counted, not dropped
+        total = sum(v for k, v in d.items() if k != "returns")
+        self.assertEqual(total, len(seen))

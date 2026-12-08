@@ -53,11 +53,18 @@ collectors are tested offline against fixture responses; the first live check is
 `collect` run on GitHub Actions. Response shapes that drift are still stored verbatim, so a
 parser change later loses nothing.
 
-**Sampling, stated plainly.** The Solana record is not a census of launches (thousands a day).
-It is every pool that appears in GeckoTerminal's new or trending list at each run time. The
-sample is chosen by clock time, not by outcome, and every token is followed from first sight
-whether it lives or dies, so it is free of survivorship bias, but trending lists are a selected
-population and results generalise only to "tokens visible on GeckoTerminal".
+**Sampling, stated plainly (revised 2026-12-08).** The Solana record is not a census. A
+third-party count puts pump.fun and LaunchLab at about 37,500 launches and 660 graduations a day
+(madeonsol.com, August 2026; not independently verified). Each run sees at most 60 new pools (3
+pages) plus 20 trending ones, so a run every 2 hours sees roughly 720-960 pools a day, under 3%
+of launches. Each run measures its own coverage (`state/coverage.jsonl`: pools seen vs pools
+created since the last run, from creation timestamps). What the design does guarantee is narrower:
+no token is dropped after first sight, and every adverse outcome is recorded as one (no entry
+quote, no exit route = total loss, exit backlog, vanished from DexScreener). Entry into the
+sample is by list visibility at run time, which is not random: the trending list is selected on
+activity. So the record is **not** called survivorship-free; results generalise only to "tokens
+visible on GeckoTerminal's new-pool list at a 2-hour sampling time", and E4 analyses the
+new-pool and trending entries separately.
 
 **Cost.** $0. Each run is one GitHub Actions job (billed as at least 1 minute on a private repo).
 Every 2 hours = 12 runs/day ≈ 360-720 minutes/month, plus the paper step ≈ 60-150. The free

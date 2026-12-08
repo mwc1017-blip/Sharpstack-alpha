@@ -22,7 +22,7 @@ def run(only: list[str] | None = None, store: Store | None = None, net: Net | No
     net = net or Net()
     now = now or dt.datetime.now(dt.timezone.utc)
     run_id = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    ctx = {"now": now, "run_id": run_id}
+    ctx = {"now": now, "run_id": run_id, "expected_every_hours": expected_every_hours}
 
     last = None
     for rec in store.ledger.records():
