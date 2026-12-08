@@ -230,7 +230,7 @@
   },
   {
    "id": "H12-xs-funding-positioning",
-   "status": "testing",
+   "status": "rejected",
    "experiment": "H12",
    "families": [
     "funding_xs"
@@ -251,7 +251,8 @@
     "futures/um/fundingRate"
    ],
    "spec": "docs/PHASE2.md",
-   "origin": "research task demonstration 2026-12-08"
+   "origin": "research task demonstration 2026-12-08",
+   "result": "Rejected 2026-12-08 by the research task, run e40f45f6f452ac48 (90 cumulative trials). Best funding_xs(k=10,lookback_d=7): OOS Sharpe 0.55 vs EW 0.55, CAGR 8.2%, max DD 93.8%, 1,048 round trips; matched excess Sharpe 0.20 vs bar 0.879, excess DSR 0.048; beats random-k selection (percentile 1.0) but not equal weight; holdout -1.57 / -69.8%; 2x cost Sharpe 0.41."
   }
  ]
 }
