@@ -11,6 +11,7 @@ kill_switch, data_gate_failed, paper_step.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import time
@@ -46,6 +47,17 @@ class Ledger:
         return rec["seq"], rec["hash"]
 
     def append(self, kind: str, payload: dict, ts_utc: str | None = None) -> dict:
+        """Exclusive lock + re-read of the tail, so two processes can never interleave a chain
+        (2026-12-08: two concurrent research runs did, on an unmerged branch; see commit log)."""
+        with open(self.path, "a") as lockf:
+            fcntl.flock(lockf, fcntl.LOCK_EX)
+            try:
+                self._seq, self._prev = self._tail()
+                return self._append_locked(kind, payload, ts_utc)
+            finally:
+                fcntl.flock(lockf, fcntl.LOCK_UN)
+
+    def _append_locked(self, kind: str, payload: dict, ts_utc: str | None) -> dict:
         rec = {
             "seq": self._seq + 1,
             "ts_utc": ts_utc or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

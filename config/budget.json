@@ -1,0 +1,9 @@
+{
+ "_note": "Resource guard for GitHub Actions (CLAUDE.md: $0 spend). The paper step always runs; collection degrades first. Allowance is the Free plan's included private-repo minutes (about 2,000/month; Matt to confirm his plan). Storage limit is for the datasets branch checkout.",
+ "allowance_minutes": 2000,
+ "paper_reserve_minutes_per_day": 8,
+ "essential_above_projected_share": 0.80,
+ "pause_above_projected_share": 0.95,
+ "storage_limit_mb": 800,
+ "essential_collectors": ["solana_pools", "solana_safety", "solana_track", "jupiter_shadow"]
+}

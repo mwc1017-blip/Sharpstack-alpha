@@ -27,6 +27,8 @@ class CostModel:
     max_adv_frac: float = 0.02
     cost_mult: float = 1.0  # stress multiplier applied to spread+impact+latency+fee
     spread_mult: float = 1.0  # stress multiplier on the half-spread only
+    min_order_usd: float = 0.0  # venue minimum order notional; smaller orders are not placed
+    fixed_usd: float = 0.0      # fixed cost per fill (network fee, priority fee), charged in cash
 
     def half_spread_bps(self, adv: float) -> float:
         for floor, bps in SPREAD_TIERS:

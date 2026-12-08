@@ -39,11 +39,11 @@ class ScreenTest(unittest.TestCase):
         r = {x["id"]: x for x in s["rows"]}
         self.assertEqual(r["H6-solana-new-token-screen"]["days_recorded"], 3)
         self.assertEqual(r["H6-solana-new-token-screen"]["tier"], "recording")
-        self.assertEqual(r["H1-funding-crowding"]["tier"], "testable_now")
+        self.assertEqual(r["H1-funding-crowding"]["tier"], "rejected")  # E1 ran 2026-12-08
         self.assertEqual(s["rows"][-1]["tier"], "rejected")
         md = to_markdown(s)
         self.assertIn("3 of 90 days recorded", md)
-        self.assertNotIn("Sharpe", md)  # readiness only, never performance
+        self.assertNotIn("Sharpe", md.split("## Rejected")[0])  # open hypotheses: readiness only, no performance
 
 
 if __name__ == "__main__":

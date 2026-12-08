@@ -81,7 +81,8 @@ class Portfolio:
         self.events: list[dict] = []
         self.record = record_events
         self.counts = {"signals": 0, "signals_rejected": 0, "fills": 0, "orders_failed": 0,
-                       "partial_fills": 0, "forced_delist_exits": 0, "data_gate_failed": 0}
+                       "partial_fills": 0, "forced_delist_exits": 0, "data_gate_failed": 0,
+                       "orders_below_min": 0, "fixed_costs_usd": 0.0}
         self.realized = 0.0
         self.costs_paid = 0.0
 
@@ -131,6 +132,9 @@ class Portfolio:
         if self.pending is None:
             return
         eq_prev = self.equity
+        if eq_prev <= 0:
+            self.pending = None
+            return
         targets = self.pending
         carry: dict[str, float] = {}
         orders = []
@@ -176,6 +180,19 @@ class Portfolio:
                 carry[sym] = w
             if filled <= 0:
                 continue
+            if filled < self.c.min_order_usd:
+                # venue minimum: the order is not placed (a dust position below it cannot be sold)
+                self.counts["orders_below_min"] += 1
+                self._ev("order_failed", date, symbol=sym, reason="below_venue_minimum", notional=round(filled, 2))
+                continue
+            if self.c.fixed_usd:
+                if self.cash < self.c.fixed_usd and not (delta < 0 or full_exit):  # sells pay from proceeds
+                    self.counts["orders_failed"] += 1
+                    self._ev("order_failed", date, symbol=sym, reason="cash_below_fixed_fee")
+                    continue
+                self.cash -= self.c.fixed_usd
+                self.costs_paid += self.c.fixed_usd
+                self.counts["fixed_costs_usd"] += self.c.fixed_usd
             bps = self.c.per_side_bps(filled * scale, adv, sigma)
             if delta < 0 or full_exit:
                 px = bar.open * (1 - bps / 1e4)

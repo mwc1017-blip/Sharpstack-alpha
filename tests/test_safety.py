@@ -21,7 +21,7 @@ FORBIDDEN_CODE = {
     r"sendTransaction|sendRawTransaction|simulateTransaction|requestAirdrop|/swap(?!/v1/quote|/v2/order)\b|swapTransaction|/ultra/v1/(order|execute)|/execute\b|[?&]taker=": "transaction or swap calls",
     r"method=[\"'](POST|PUT|DELETE)|requests\.(post|put|delete)|data=": "network writes",
 }
-ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com",
+ALLOWED_HOSTS = {"data.binance.vision", "api.github.com", "s3-ap-northeast-1.amazonaws.com",
                  # Alpaca PAPER trading host and its market-data host (Matt, 2026-12-08). The live
                  # trading host is never allowed; see test_no_live_broker_host.
                  "paper-api.alpaca.markets", "data.alpaca.markets",

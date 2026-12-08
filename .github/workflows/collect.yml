@@ -13,6 +13,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  actions: read     # the resource guard reads this repo's run timings (no billing scope)
 concurrency:
   group: collect
   cancel-in-progress: false
@@ -32,8 +33,23 @@ jobs:
           else
             git worktree add --orphan -b datasets datasets
           fi
+      - name: Resource guard (paper step first, then essential Solana collectors)
+        id: guard
+        run: |
+          mkdir -p datasets/state
+          python3 -m sharpstack budget --storage datasets --out datasets/state/usage.json > guard.txt || echo full > guard.txt
+          echo "mode=$(sed -n 1p guard.txt)" >> "$GITHUB_OUTPUT"
+          echo "only=$(sed -n 2p guard.txt)" >> "$GITHUB_OUTPUT"
+          cat guard.txt
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
       - name: Collect (failures are recorded, not fatal)
-        run: python3 -m sharpstack collect --expected-every-hours 2
+        if: steps.guard.outputs.mode != 'paused'
+        run: |
+          if [ -n "${{ steps.guard.outputs.only }}" ]; then
+            python3 -m sharpstack collect --expected-every-hours 2 --only "${{ steps.guard.outputs.only }}"
+          else
+            python3 -m sharpstack collect --expected-every-hours 2
+          fi
         env: {SHARPSTACK_DATASETS: datasets}
       - name: Verify the collect ledger
         run: python3 -c "from sharpstack.ledger import verify; r = verify('datasets/ledger/collect.jsonl'); print(r); assert r['ok']"
