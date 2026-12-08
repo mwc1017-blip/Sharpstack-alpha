@@ -163,11 +163,20 @@ class Portfolio:
                 self._ev("order_failed", date, symbol=sym, reason="no_bar" if bar is None else f"bad_bar:{bar.reason}")
                 carry[sym] = w
                 continue
+            opx = bar.open
+            fh = getattr(self.s, "fill_hour", 0)
+            if fh:  # registered intraday fill time (E3): the open of that UTC hour on fill day i
+                opx = self.p.open_at(sym, i, fh)
+                if opx is None:
+                    self.counts["orders_failed"] += 1
+                    self._ev("order_failed", date, symbol=sym, reason=f"no_hourly_open_{fh:02d}")
+                    carry[sym] = w
+                    continue
             adv = self.p.adv(sym, i - 1)
             sigma = self.p.vol(sym, i - 1)
             notional = abs(delta)
             if full_exit:
-                notional = self.qty[sym] * bar.open
+                notional = self.qty[sym] * opx
             # Costs and liquidity caps are modelled for an account of the starting size: a
             # backtest that compounds to millions would otherwise be charged impact that a
             # $100k account never pays. Capacity above the starting size is not assessed.
@@ -195,24 +204,24 @@ class Portfolio:
                 self.counts["fixed_costs_usd"] += self.c.fixed_usd
             bps = self.c.per_side_bps(filled * scale, adv, sigma)
             if delta < 0 or full_exit:
-                px = bar.open * (1 - bps / 1e4)
-                units = min(self.qty.get(sym, 0.0), filled / bar.open)
-                self.costs_paid += units * bar.open * bps / 1e4
+                px = opx * (1 - bps / 1e4)
+                units = min(self.qty.get(sym, 0.0), filled / opx)
+                self.costs_paid += units * opx * bps / 1e4
                 self._sell(sym, units, px, date, "signal_exit" if w == 0 else "rebalance")
             else:
-                px = bar.open * (1 + bps / 1e4)
+                px = opx * (1 + bps / 1e4)
                 spend = min(filled * (1 + bps / 1e4), self.cash)
                 if spend <= EPS:
                     self.counts["orders_failed"] += 1
                     self._ev("order_failed", date, symbol=sym, reason="insufficient_cash")
                     continue
                 units = spend / px
-                self.costs_paid += spend - units * bar.open
+                self.costs_paid += spend - units * opx
                 self.cash -= spend
                 self.qty[sym] = self.qty.get(sym, 0.0) + units
                 self.cost_basis[sym] = self.cost_basis.get(sym, 0.0) + spend
                 self.opened.setdefault(sym, date)
-            self.last_px[sym] = bar.open
+            self.last_px[sym] = opx
             self.counts["fills"] += 1
             self._ev("fill", date, symbol=sym, side="sell" if (delta < 0 or full_exit) else "buy",
                      px=round(px, 10), notional=round(filled, 2), cost_bps=round(bps, 2))

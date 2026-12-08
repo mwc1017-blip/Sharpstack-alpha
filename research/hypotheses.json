@@ -81,17 +81,27 @@
      168
     ]
    },
-   "trials": 6,
+   "trials": 12,
    "spec": "docs/PHASE2.md",
-   "result": "Rejected 2026-12-08, run 53f81c36148fe8f4. Best taker_flow(k=10,lookback_d=7): OOS Sharpe 0.24, CAGR -18.6%, max DD 98.4%, 4,209 round trips; matched excess Sharpe -0.86; fails 2x cost stress. Next-open fills were one hour more favourable than registered, so the hourly-delay test was not needed."
+   "result": "Rejected 2026-12-08, run 53f81c36148fe8f4. Best taker_flow(k=10,lookback_d=7): OOS Sharpe 0.24, CAGR -18.6%, max DD 98.4%, 4,209 round trips; matched excess Sharpe -0.86; fails 2x cost stress. Next-open fills were one hour more favourable than registered, so the hourly-delay test was not needed.",
+   "note_2026_12_08": "Two evaluations, both counted: taker_flow (00:00 fill, deviation) and taker_flow_h1 (01:00 fill, as registered)."
   },
   {
    "id": "H4-listing-supply",
-   "status": "proposed",
-   "benchmark": "bench_ew_universe",
+   "status": "testing",
+   "benchmark": "exposure-matched EW universe",
    "data": [
     "spot klines first bar"
-   ]
+   ],
+   "experiment": "H4",
+   "grid": {
+    "exclude_days": [
+     180,
+     365
+    ]
+   },
+   "trials": 2,
+   "spec": "docs/PHASE2.md"
   },
   {
    "id": "H5-prediction-market-calibration",
@@ -165,14 +175,14 @@
   },
   {
    "id": "H8-sentiment",
-   "status": "data_collection",
+   "status": "registered_awaiting_data",
    "benchmark": "exposure-matched BTC hold",
    "data": [
     "Fear & Greed index"
    ],
    "experiment": "E7",
    "grid": {
-    "fng_threshold": [
+    "threshold": [
      75,
      80
     ],
@@ -185,7 +195,8 @@
    "collectors": [
     "sentiment"
    ],
-   "spec": "docs/PHASE2.md"
+   "spec": "docs/PHASE2.md",
+   "data_note": "alternative.me unreachable from the sandbox; trials counted when first run"
   },
   {
    "id": "H9-cross-exchange",

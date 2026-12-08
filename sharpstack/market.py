@@ -90,6 +90,7 @@ class Panel:
         self.funding_z: dict[str, list] = {}  # set by funding.attach (E1); empty otherwise
         self.oi_feat: dict[str, list] = {}    # set by altdata.attach (E2)
         self.taker_z: dict[int, dict] = {}    # set by altdata.attach (E3): lookback_days -> sym -> z
+        self.hourly_open: dict[str, dict] = {}  # sym -> date -> {hour: open px} (E3 registered fill)
         self._adv = self._compute_adv()
         self._vol = self._compute_vol()
 
@@ -168,6 +169,11 @@ class Panel:
             return False, "universe_too_small"
         return True, None
 
+    def open_at(self, sym: str, i: int, hour: int) -> float | None:
+        """Open of the UTC hour `hour` on date i (the fill day); None if not recorded."""
+        v = self.hourly_open.get(sym, {}).get(self.dates[i], {})
+        return v.get(hour) if isinstance(v, dict) else None
+
     def view(self, i: int) -> "View":
         return View(self, i)
 
@@ -231,6 +237,10 @@ class View:
         """E3 taker-buy share z at close t; None if unknown."""
         z = self._p.taker_z.get(lookback_days, {}).get(sym)
         return z[self.t] if z is not None else None
+
+    def listed_days(self, sym: str) -> int:
+        """Days since the pair's first bar in the archive, counted at t (listing-age proxy, H4)."""
+        return self._p.history_len(sym, self.t)
 
     def good(self, sym: str) -> bool:
         b = self._p.bar(sym, self.t)

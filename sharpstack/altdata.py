@@ -153,6 +153,15 @@ def taker_z(dates: list[str], tk: dict[str, list[float]], lookback: int) -> list
     return out
 
 
+def load_hourly() -> dict:
+    return json.loads(HOURLY_FILE.read_text()) if HOURLY_FILE.exists() else {}
+
+
+def attach_hourly(panel, hourly: dict) -> None:
+    panel.hourly_open = {s: {d: {int(h): px for h, px in v.items()} for d, v in days.items()}
+                         for s, days in hourly.items() if s in panel.bars}
+
+
 def attach(panel, oi: dict[str, dict[str, float]] | None = None, taker: dict | None = None) -> None:
     if oi:
         for perp, series in oi.items():
@@ -169,3 +178,57 @@ def load_oi() -> dict[str, dict[str, float]]:
     if not OI_DIR.is_dir():
         return {}
     return {p.stem: json.loads(p.read_text()) for p in sorted(OI_DIR.glob("*.json"))}
+
+
+# ---------------- E3 as registered: hourly opens ----------------
+HOURLY_FILE = D.DATA / "hourly_open.json"
+HOURLY_MANIFEST = D.DATA / "hourly_manifest.json"
+
+
+def parse_hourly_opens(blob: bytes, hours=(1, 2)) -> dict[str, dict[int, float]]:
+    out: dict[str, dict[int, float]] = {}
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        for name in z.namelist():
+            for rec in csv.reader(io.TextIOWrapper(z.open(name))):
+                if not rec or not rec[0].strip().isdigit():
+                    continue
+                ts = int(rec[0])
+                if ts > 10**14:
+                    ts //= 1000
+                t = time.gmtime(ts / 1000)
+                if t.tm_hour in hours and t.tm_min == 0:
+                    out.setdefault(time.strftime("%Y-%m-%d", t), {})[t.tm_hour] = float(rec[1])
+    return out
+
+
+def fetch_hourly_opens(symbols: list[str], start_month: str = "2019-12", workers: int = 32, log=print) -> dict:
+    keys = []
+    for s in symbols:
+        for period in ("monthly", "daily"):
+            _, ks = D._list(f"data/spot/{period}/klines/{s}/1h/")
+            for k in ks:
+                if not k.endswith(".zip"):
+                    continue
+                stamp = k.rsplit("-1h-", 1)[-1][:-4]
+                if period == "monthly" and stamp >= start_month:
+                    keys.append((s, k))
+                elif period == "daily" and stamp >= "2026-12-01":  # month not yet in a monthly file
+                    keys.append((s, k))
+    log(f"hourly: {len(keys)} files for {len(symbols)} symbols")
+    with ThreadPoolExecutor(workers) as ex:
+        got = list(ex.map(lambda sk: (sk[0],) + D._fetch_verified(sk[1]), keys))
+    opens: dict[str, dict[str, dict[int, float]]] = {}
+    status, shas = {}, []
+    for s, key, blob, st in got:
+        status[st] = status.get(st, 0) + 1
+        if blob is None:
+            continue
+        shas.append(f"{key}:{hashlib.sha256(blob).hexdigest()}")
+        for d, v in parse_hourly_opens(blob).items():
+            opens.setdefault(s, {}).setdefault(d, {}).update(v)
+    HOURLY_FILE.write_text(json.dumps(opens, separators=(",", ":"), sort_keys=True))
+    man = {"files": len(shas), "status": status, "symbols": len(opens),
+           "digest": hashlib.sha256("\n".join(sorted(shas)).encode()).hexdigest()}
+    HOURLY_MANIFEST.write_text(json.dumps(man, indent=1, sort_keys=True))
+    log(f"hourly: {status}, digest {man['digest'][:16]}")
+    return man

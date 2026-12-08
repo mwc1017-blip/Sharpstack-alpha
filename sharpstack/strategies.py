@@ -178,6 +178,28 @@ class TakerFlow(Strategy):
         return {s: 1.0 / k for _, s in scored[:k]}
 
 
+@dataclass(kw_only=True)
+class TakerFlowH1(TakerFlow):
+    """E3 exactly as registered: same signal, filled at the 01:00 UTC open (decision at the 00:00
+    close + 1 hour). Registered 2026-12-08 after the 00:00-fill variant; both count as trials."""
+
+    family: str = "taker_flow_h1"
+    fill_hour: int = 1
+
+
+@dataclass(kw_only=True)
+class ListingFilterEW(Strategy):
+    """H4: the equal-weight liquid universe (as bench_ew_universe), minus any pair listed fewer than
+    `exclude_days` days ago (by its first archive bar); excluded weight stays in cash."""
+
+    family: str = "listing_ew"
+    rebalance_every: int = 7
+
+    def targets(self, v, holdings, state):
+        u = v.universe()
+        return {s: 1.0 / len(u) for s in u if v.listed_days(s) > self.params["exclude_days"]}
+
+
 # ---------------- benchmarks ----------------
 
 @dataclass(kw_only=True)
@@ -247,6 +269,12 @@ def research_grid() -> list[Strategy]:
     # E3 (H3), registered 2026-12-08: +6 trials (72 -> 78). Lookback 24h/72h/168h = 1/3/7 days.
     for k, lb in itertools.product((5, 10), (1, 3, 7)):
         out.append(TakerFlow(params={"k": k, "lookback_d": lb}))
+    # E3 as registered (01:00 UTC fill), 2026-12-08: +6 trials (78 -> 84). The 00:00 variant stays.
+    for k, lb in itertools.product((5, 10), (1, 3, 7)):
+        out.append(TakerFlowH1(params={"k": k, "lookback_d": lb}))
+    # H4 listing supply, registered 2026-12-08: +2 trials (84 -> 86)
+    for n in (180, 365):
+        out.append(ListingFilterEW(params={"exclude_days": n}))
     return out
 
 

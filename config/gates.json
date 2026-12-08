@@ -27,7 +27,9 @@
       "funding_btc": "bench_btc_hold",
       "funding_ew": "bench_ew_universe",
       "oi_btc": "bench_btc_hold",
-      "taker_flow": "bench_ew_universe"
+      "taker_flow": "bench_ew_universe",
+      "taker_flow_h1": "bench_ew_universe",
+      "listing_ew": "bench_ew_universe"
     },
     "benchmark_exposure_matched": true,
     "_note_v2_1": "From v2.1: the Sharpe-above-benchmark gate and the excess DSR gate use the family's own benchmark (benchmark_by_family), scaled to the strategy's average exposure for the excess series. bench_btc_hold stays a reported reference for every family; oos_sharpe_must_exceed_benchmarks and excess_benchmark are kept only to reproduce v2 verdicts. White's Reality Check p-values are reported, not gated."
@@ -62,6 +64,11 @@
       "version": "2.1",
       "date": "2026-12-08",
       "reason": "E2 and E3 registered: benchmark mapping for oi_btc (BTC hold) and taker_flow (equal-weight universe, plus the random-k selection null), set before any E2/E3 result was seen. No threshold or method changed. Cumulative trials 66 -> 78."
+    },
+    {
+      "version": "2.1",
+      "date": "2026-12-08",
+      "reason": "E3 as registered (taker_flow_h1, 01:00 UTC fill) and H4 (listing_ew) added before any result: benchmark mapping only (EW universe; taker_flow_h1 also gets the random-k selection null). The earlier taker_flow (00:00 fill) variant stays registered and counted. No threshold or method changed. Cumulative trials 78 -> 86."
     }
   ],
   "dsr_method": {

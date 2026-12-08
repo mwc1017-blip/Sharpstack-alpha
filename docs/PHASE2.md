@@ -157,6 +157,13 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   Fills use the daily engine's next-open rule (00:00 UTC), one hour earlier than the registered
   01:00 fill. This deviation can only favour the hypothesis: if E3 fails here it fails; if it
   passes, the 01:00 and 02:00 hourly-delay tests must run before any claim.
+- **Addendum 2, 2026-12-08 (Matt: run E3 exactly as registered; do not assume the outcome):**
+  `taker_flow_h1` = the same 6-point grid filled at the 01:00 UTC open of the day after the
+  decision (open of that hourly kline, Binance spot 1h archive, checksummed). It is registered as 6
+  more trials (78 -> 84); the 00:00 variant stays in the ledger and in the count. The pre-registered
+  failure criterion "edge disappears with one more hour of delay" is checked by re-running the
+  selected configuration with fills at 02:00 (a stress test, not a trial). An order whose fill hour
+  has no hourly bar fails and is retried at the next day's fill hour.
 
 ### E4 (H6). Solana new-token screen (PumpGrok's domain, tested properly)
 - **Rationale:** most new tokens go to zero; deterministic red flags (live mint or freeze
@@ -199,6 +206,28 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   coins of similar size.
 - **Grid (4):** F&G threshold {75, 80} x hold {7, 14 days}; trending is a measurement study.
 - **Failure criteria:** any gate; F&G result that depends on a revised index value.
+- **Addendum (H8), 2026-12-08, before any test:** strategy `fg_btc`: hold BTC; go to cash for
+  `hold` days once the Fear & Greed value has been above `threshold` on 3 consecutive days. Only
+  index values timestamped on or before the decision day are used. Fill at the next 00:00 UTC open
+  (engine rule). Grid (4): threshold {75, 80} x hold {7, 14}. Benchmark: BTC hold, exposure-matched;
+  random-timing null as E1. Rejection: any gate v2.1, or fewer than 5 distinct episodes. **Data
+  status:** alternative.me is not reachable from the build sandbox, so H8 is registered but not run;
+  it runs on the first approved research-loop run, which fetches the full history once and logs
+  any later revision. Trials are counted when first run.
+
+### H4. Listing supply as an avoid filter
+- **Rationale:** recently listed tokens carry unlocks and early-holder supply; buyers of the
+  equal-weight universe may be better off without them.
+- **Data:** Binance spot daily archive; listing age = days since the pair's first archive bar
+  (point-in-time). Pairs listed before the archive starts (2017-08) count as old.
+- **Signal:** `listing_ew` = `bench_ew_universe` (top-30 by ADV, at least 90 days of history,
+  weekly rebalance) minus pairs younger than `exclude_days`; their weight stays in cash.
+- **Fill timing:** next 00:00 UTC open, current cost model.
+- **Grid (2):** exclude_days {180, 365}. (Under 90 is impossible: the universe already requires
+  90 days of history.) Trials 84 -> 86.
+- **Benchmark:** EW universe, exposure-matched; random-drop null (drop the same number of pairs
+  at random each rebalance), reported.
+- **Rejection:** any gate v2.1; or the excluded set is under 20 distinct pairs over the OOS window.
 
 ## 5. What is not done yet, and why
 - No Phase 2 experiment has been run. E1-E3 need a retrospective fetch (next); E4-E7 need recorded data.
