@@ -82,16 +82,23 @@ def _window(rets: dict, a: str, b: str):
 
 def run(log=print, n_random=40) -> dict:
     panel = Panel.load()
+    from . import funding
+    funding.attach(panel, funding.load())
+    fman = json.loads(funding.MANIFEST.read_text()) if funding.MANIFEST.exists() else None
     latest = panel.dates[-1]
     g = GATES
     i0 = panel.index[next(d for d in panel.dates if d >= g["research_start"])] - 1
     i1 = len(panel.dates) - 1
     ledger = Ledger(ROOT / "ledger" / "research.jsonl")
     manifest = json.loads((ROOT / "data" / "manifest.json").read_text())
-    run_id = hashlib.sha256(f"{manifest['raw_sha256_digest']}|{latest}|{json.dumps(g, sort_keys=True)}".encode()).hexdigest()[:16]
+    key = f"{manifest['raw_sha256_digest']}|{latest}|{json.dumps(g, sort_keys=True)}"
+    if fman:  # E1 onward: the funding archive is part of the run's data
+        key += f"|funding:{fman['digest']}"
+    run_id = hashlib.sha256(key.encode()).hexdigest()[:16]
     ledger.append("run_started", {"run_id": run_id, "data_digest": manifest["raw_sha256_digest"],
                                   "latest_bar": latest, "symbols": len(panel.symbols),
-                                  "quality_failures": panel.quality_failures, "gates": g})
+                                  "quality_failures": panel.quality_failures, "gates": g,
+                                  **({"funding_digest": fman["digest"], "funding_files": fman["files"]} if fman else {})})
     grid = research_grid()
     log(f"panel {panel.dates[0]}..{latest}, {len(panel.symbols)} symbols; {len(grid)} trials")
 

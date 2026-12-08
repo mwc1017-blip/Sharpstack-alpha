@@ -23,7 +23,9 @@
       "tsmom_btc": "bench_btc_hold",
       "xs_mom": "bench_ew_universe",
       "xs_rev": "bench_ew_universe",
-      "breakout": "bench_ew_universe"
+      "breakout": "bench_ew_universe",
+      "funding_btc": "bench_btc_hold",
+      "funding_ew": "bench_ew_universe"
     },
     "benchmark_exposure_matched": true,
     "_note_v2_1": "From v2.1: the Sharpe-above-benchmark gate and the excess DSR gate use the family's own benchmark (benchmark_by_family), scaled to the strategy's average exposure for the excess series. bench_btc_hold stays a reported reference for every family; oos_sharpe_must_exceed_benchmarks and excess_benchmark are kept only to reproduce v2 verdicts. White's Reality Check p-values are reported, not gated."
@@ -48,6 +50,11 @@
       "date": "2026-12-06",
       "approved_by": "Matt (project thread 2026-12-06T03:49Z: MC gate approved subject to calibration; appropriate benchmark per strategy)",
       "reason": "Calibration of the v2 Monte Carlo gate on simulated null programmes with cross-trial correlation 0.7, AR(1) 0.1, GARCH(1,1) and t(4) tails (scripts/qa_mc_calibration.py, reports/qa/mc_calibration.json): false-positive rate 2.5-8% across sample lengths and trial counts (target 5%), so the gate itself is kept unchanged. v2.1 only changes benchmarks, at Matt's request: BTC timing is judged against BTC hold, altcoin families against the equal-weight universe, and excess return is measured against that benchmark scaled to the strategy's average exposure, with its own block-bootstrap null over every registered trial. Changed after seeing results; v1 and v2 verdicts stay in ledger/research.jsonl."
+    },
+    {
+      "version": "2.1",
+      "date": "2026-12-08",
+      "reason": "E1 registered: benchmark mapping added for the two new families (funding_btc vs BTC hold, funding_ew vs equal-weight universe), set before any E1 result was seen. No threshold, method or existing mapping changed. The 6 new trials raise the cumulative trial count from 60 to 66, which raises the Monte Carlo bar for every family."
     }
   ],
   "dsr_method": {

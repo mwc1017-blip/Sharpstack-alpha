@@ -99,6 +99,25 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   exposure.
 - **Failure criteria:** any gate fails, or the filter's excess return comes from fewer than 5
   distinct episodes (one-crash dependence).
+- **Addendum, 2026-12-08, written and committed before the first E1 run:**
+  - Daily funding = sum of the prints whose `calc_time` falls in that UTC day (keeps 8h/4h/1h
+    contracts comparable). The 00:00 print of day D+1 is not visible at the close of D.
+  - m7 = mean of the last 7 daily values; z = (m7 - mean H) / sd H, H = m7 over the previous 365
+    days, at least 180 values. Before that, z is unknown and the asset is held (no evidence of
+    crowding), so the filter equals its benchmark until mid-2020 for BTC. This dilutes, never
+    inflates, the excess.
+  - Spot symbol -> perpetual: same name, else the 1000x contract. 237 of 255 universe symbols
+    have a perp; the other 18 are always held in `funding_ew`.
+  - `funding_ew`: weights 1/|universe| for each kept asset, the rest in cash; full rebalance every
+    7 days like `bench_ew_universe`, and on other days only when the kept set changes.
+  - OOS window, folds, costs, holdout and gates are the same as every other family (gates v2.1).
+  - Random-timing null (`scripts/e1_checks.py`): BTC, the filter's on/off mask circularly shifted
+    by 1,000 random offsets (seed 20261208) over the OOS window; EW, on each day the same number of
+    assets dropped at random. Gross returns, no costs, for both the actual rule and the null.
+    Reported as a p-value; it does not override the gates.
+  - Episode test: an episode is a run of consecutive days with the filter active. Fail if total
+    gross excess over the benchmark is not positive, or if the 4 largest episodes account for
+    all of it.
 
 ### E2 (H2). Open-interest build-up without price follow-through
 - **Rationale:** fast OI growth with flat price = new leveraged positions at similar entry; a

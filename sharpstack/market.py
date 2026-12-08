@@ -87,6 +87,7 @@ class Panel:
         self.adv_window = adv_window
         self.min_history = min_history
         self._ucache: dict = {}
+        self.funding_z: dict[str, list] = {}  # set by funding.attach (E1); empty otherwise
         self._adv = self._compute_adv()
         self._vol = self._compute_vol()
 
@@ -213,6 +214,11 @@ class View:
         if self._universe is None:
             self._universe = self._p.universe(self.t, top_n)
         return self._universe
+
+    def funding_z(self, sym: str) -> float | None:
+        """E1 funding-crowding z at close t (prints strictly before the close); None if unknown."""
+        z = self._p.funding_z.get(sym)
+        return z[self.t] if z is not None else None
 
     def good(self, sym: str) -> bool:
         b = self._p.bar(sym, self.t)

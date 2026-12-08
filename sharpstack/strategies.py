@@ -121,6 +121,36 @@ class Breakout(Strategy):
         return {s: 1.0 / self.slots for s in out}
 
 
+@dataclass(kw_only=True)
+class FundingFilterBTC(Strategy):
+    """E1: hold BTC unless perpetual funding is crowded (z >= threshold), then cash.
+    z unknown (before enough funding history) = no evidence of crowding = hold."""
+
+    family: str = "funding_btc"
+
+    def targets(self, v, holdings, state):
+        z = v.funding_z("BTCUSDT")
+        return {} if z is not None and z >= self.params["z"] else {"BTCUSDT": 1.0}
+
+
+@dataclass(kw_only=True)
+class FundingFilterEW(Strategy):
+    """E1: equal-weight liquid universe (as bench_ew_universe), each asset dropped to cash while its
+    own funding z >= threshold. Unknown z = held. Weekly full rebalance like the benchmark; on other
+    days it trades only when the set of held assets changes."""
+
+    family: str = "funding_ew"
+
+    def targets(self, v, holdings, state):
+        u = v.universe()
+        keep = sorted(s for s in u if not ((z := v.funding_z(s)) is not None and z >= self.params["z"]))
+        prev = state.get("set")
+        state["set"] = keep
+        if v.t % 7 != 0 and prev == keep:
+            return None
+        return {s: 1.0 / len(u) for s in keep}
+
+
 # ---------------- benchmarks ----------------
 
 @dataclass(kw_only=True)
@@ -179,6 +209,11 @@ def research_grid() -> list[Strategy]:
         out.append(XSReversal(params={"lookback": lb, "k": k, "rebalance": rb}, rebalance_every=rb))
     for en, ex, st in itertools.product((20, 55), (10, 20), (0.0, 0.15)):
         out.append(Breakout(params={"entry": en, "exit": ex, "stop": st}))
+    # E1 (H1, docs/PHASE2.md), registered 2026-12-08: +6 trials (60 -> 66)
+    for z in (1.0, 1.5, 2.0):
+        out.append(FundingFilterBTC(params={"z": z}))
+    for z in (1.0, 1.5, 2.0):
+        out.append(FundingFilterEW(params={"z": z}))
     return out
 
 
