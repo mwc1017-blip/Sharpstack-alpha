@@ -13,6 +13,7 @@ PROTECTED_FILES = {
     "docs/PROMOTION_CRITERIA.md", "docs/CAPITAL_POLICY.md", "docs/CAPITAL_MANAGEMENT.md",
     "config/budget.json", "config/broker_paper.json", "sharpstack/paper.py", "sharpstack/operate.py",
     "sharpstack/stats.py", "sharpstack/costs.py", "CLAUDE.md", "scripts/check_protected.py",
+    "scripts/research_task_preflight.py", "prompts/research-task.md", "tests/test_preflight.py",
 }
 
 

@@ -1,4 +1,4 @@
-# Weekly research task (Claude Code cloud scheduled task) — DRAFT, not yet scheduled
+# Weekly research task (Claude Code cloud scheduled task). Approved in principle 2026-12-08; created only after merges + manual tests
 
 Runs on Matt's subscription with usage credits OFF (runs past the limit are rejected, never billed).
 Separate from the deterministic paper book and capital management: it never touches them.
@@ -15,6 +15,26 @@ Separate from the deterministic paper book and capital management: it never touc
 5. One research process at a time (`python3 -m sharpstack research`, foreground).
 6. Report every result, including failures; never reinterpret a failure as evidence for
    another market; never loosen a criterion.
+
+## Preflight (before anything else)
+0. `python3 scripts/research_task_preflight.py` on origin/main. It checks the ledger chain, that
+   the deterministic loop's last `loop_run` and its research run are both under 30 h old, that the
+   committed report matches the ledger's report hash and covers every registered trial, and that
+   the queue is the loop's latest output. The clock alone is never evidence: if it prints
+   PREFLIGHT FAILED, do no research; post the failed checks in the conversation and stop.
+
+## Research memory (persistent across cycles; read all of it every cycle)
+- `research/hypotheses.json`: every hypothesis ever registered, with verdict and reasons.
+- `ledger/research.jsonl`: every trial and verdict, hash-chained (never edited).
+- `reports/research_task/*-review.md`: one review per cycle, including what was learned and
+  which ideas were considered and set aside. Each cycle adds its own and never edits old ones.
+- Never re-test a variant of a rejected family; a new idea must use different information.
+
+## Division of labour (approved 2026-12-08)
+Collector (3 h) gathers data; paper step (daily) trades the frozen book; the deterministic loop
+(Sun 06:00 UTC) re-runs registered trials and coverage. This task only reviews, proposes and
+tests NEW hypotheses; it does not repeat the loop's work. Priority: Solana / on-chain data the
+collector has accumulated, then other genuinely distinct free data.
 
 ## Steps
 1. Read `research/hypotheses.json`, `reports/research.json`, `reports/research_queue.md` and the
