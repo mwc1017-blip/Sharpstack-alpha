@@ -1,0 +1,16 @@
+{
+  "_note": "Hard limits for the simulated capital account. Takes effect only with a matching approval in approvals/capital/ (sha256 of this file). Any change to a number needs a new approval. environment 'live' is refused by the code.",
+  "version": 1,
+  "environment": "paper",
+  "max_account_equity_usd": 1000,
+  "max_gross_exposure_frac": 1.0,
+  "max_position_frac": 0.5,
+  "max_order_notional_usd": 500,
+  "max_daily_turnover_frac": 1.0,
+  "max_daily_loss_frac": 0.1,
+  "max_drawdown_frac": 0.25,
+  "max_orders_per_day": 10,
+  "allowed_symbols": [],
+  "reconcile_tolerance_usd": 0.01,
+  "long_only": true
+}
