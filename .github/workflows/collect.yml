@@ -52,9 +52,9 @@ jobs:
         if: steps.guard.outputs.mode != 'paused'
         run: |
           if [ -n "${{ steps.guard.outputs.only }}" ]; then
-            python3 -m sharpstack collect --expected-every-hours 2 --only "${{ steps.guard.outputs.only }}"
+            python3 -m sharpstack collect --expected-every-hours 3 --only "${{ steps.guard.outputs.only }}"
           else
-            python3 -m sharpstack collect --expected-every-hours 2
+            python3 -m sharpstack collect --expected-every-hours 3
           fi
         env: {SHARPSTACK_DATASETS: datasets}
       - name: Verify the collect ledger
