@@ -26,12 +26,13 @@ MIN_INTERVAL = {
     "api.coingecko.com": 13.0,
     "api.dexscreener.com": 0.25,
     "api.mainnet-beta.solana.com": 0.35,
+    "api.jup.ag": 2.1,                      # keyless 0.5 req/s (developers.jup.ag rate limits)
 }
 DEFAULT_INTERVAL = 0.2
 
 READ_ONLY_RPC = frozenset({
     "getAccountInfo", "getMultipleAccounts", "getTokenLargestAccounts", "getTokenSupply",
-    "getSlot", "getBlockTime",
+    "getSlot", "getBlockTime", "getSignaturesForAddress", "getTransaction",
 })
 
 

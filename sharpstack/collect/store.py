@@ -72,6 +72,23 @@ class Store:
                 f.write(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n")
 
 
+    # generic append-only state files ----------------------------------------------------
+    def read_state(self, name: str) -> list[dict]:
+        p = self.root / "state" / name
+        if not p.exists():
+            return []
+        return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+
+    def append_state(self, name: str, rows: list[dict]) -> None:
+        if not rows:
+            return
+        p = self.root / "state" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a") as f:
+            for r in rows:
+                f.write(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n")
+
+
 def read_records(path: Path) -> list[dict]:
     with gzip.open(path, "rt") as f:
         return [json.loads(line) for line in f if line.strip()]

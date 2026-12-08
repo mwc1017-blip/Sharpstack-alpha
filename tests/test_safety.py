@@ -13,10 +13,12 @@ FORBIDDEN_CODE = {
     r"\bapi[_-]?key\b": "API key handling",
     r"\bsecret\b": "secret handling",
     r"private[_ ]?key|seed[_ ]?phrase|mnemonic|keypair": "wallet key material",
-    r"\bhmac\b|signature|\bsign\(": "request signing",
+    # Signing anything (requests or transactions). Reading public transaction signatures
+    # (getSignaturesForAddress) is allowed; creating one is not.
+    r"\bhmac\b|\bsign\(|\.sign\b|signTransaction|sign_transaction|partialSign|signMessage|sign_message": "signing",
     r"/api/v\d/order|/fapi/|/sapi/|createOrder|place_order|submit_order": "exchange order endpoints",
     r"solders|\bfrom solana\b|\bimport solana\b|solana\.(rpc|transaction|keypair)|web3|eth_account|ccxt|alpaca_trade_api|alpaca\.trading": "trading/wallet SDKs",
-    r"sendTransaction|sendRawTransaction|simulateTransaction|requestAirdrop|/swap(?!/v1/quote)\b|swapTransaction|/ultra/v1/(order|execute)": "transaction or swap calls",
+    r"sendTransaction|sendRawTransaction|simulateTransaction|requestAirdrop|/swap(?!/v1/quote|/v2/order)\b|swapTransaction|/ultra/v1/(order|execute)|/execute\b|[?&]taker=": "transaction or swap calls",
     r"method=[\"'](POST|PUT|DELETE)|requests\.(post|put|delete)|data=": "network writes",
 }
 ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com",
@@ -26,7 +28,9 @@ ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com",
                  # Phase 2 read-only collectors (public market data, no keys)
                  "data-api.binance.vision", "api.geckoterminal.com", "api.dexscreener.com",
                  "api.mainnet-beta.solana.com", "api.exchange.coinbase.com", "api.kraken.com",
-                 "www.okx.com", "api.coingecko.com", "api.alternative.me"}
+                 "www.okx.com", "api.coingecko.com", "api.alternative.me",
+                 # Jupiter: keyless QUOTES only (/swap/v2/order without a taker returns no transaction)
+                 "api.jup.ag"}
 # (file, matched text) pairs allowed despite FORBIDDEN_CODE, each for a stated reason.
 EXEMPT = {
     # Alpaca paper adapter: the two auth header names and the JSON body of a paper order.
