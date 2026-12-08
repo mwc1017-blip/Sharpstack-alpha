@@ -11,6 +11,7 @@
   python -m sharpstack broker-paper-step                 one Alpaca PAPER lifecycle run
   python -m sharpstack capital-replay STRATEGY_ID --from YYYY-MM-DD   simulated capital rehearsal
   python -m sharpstack collect [--only a,b]              Phase 2 forward recorders (read-only)
+  python -m sharpstack screen [--datasets DIR]           multi-venue opportunity screen
 """
 
 from __future__ import annotations
@@ -47,6 +48,8 @@ def main(argv=None) -> int:
     co = sub.add_parser("collect")
     co.add_argument("--only", default=None, help="comma-separated collector names")
     co.add_argument("--expected-every-hours", type=float, default=2.0)
+    sc = sub.add_parser("screen")
+    sc.add_argument("--datasets", default=None, help="path to a checkout of the datasets branch")
     for c in ("quality", "research", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
@@ -57,6 +60,11 @@ def main(argv=None) -> int:
     elif a.cmd == "note":
         from .ledger import Ledger
         print(Ledger(ROOT / "ledger" / f"{a.ledger}.jsonl").append("note", {"text": a.text}))
+    elif a.cmd == "screen":
+        from .screen import run as screen_run
+        s = screen_run(ROOT, Path(a.datasets) if a.datasets else None)
+        for r in s["rows"]:
+            print(f"{r['tier']:13} {r['id']:34} {r['why']}")
     elif a.cmd == "quality":
         from .market import Panel
         p = Panel.load()
