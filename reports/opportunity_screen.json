@@ -15,9 +15,6 @@
   "cross_venue": [
    "H9-cross-exchange"
   ],
-  "crypto_spot_alt": [
-   "H4-listing-supply"
-  ],
   "crypto_spot_major": [
    "H7-orderbook-imbalance",
    "H8-sentiment"
@@ -62,25 +59,6 @@
     "binance_archive"
    ],
    "forward_days_needed": 0,
-   "id": "H4-listing-supply",
-   "market": "crypto_spot_alt",
-   "paper_executable": true,
-   "round_trip_cost_bps": 30,
-   "signal_venues": [
-    "binance_archive"
-   ],
-   "status": "proposed",
-   "tier": "build_needed",
-   "trials": null,
-   "why": "no pre-registered grid yet"
-  },
-  {
-   "cost_usd": 0,
-   "days_recorded": 0,
-   "exec_venues": [
-    "binance_archive"
-   ],
-   "forward_days_needed": 0,
    "id": "H7-orderbook-imbalance",
    "market": "crypto_spot_major",
    "paper_executable": true,
@@ -110,7 +88,7 @@
    "signal_venues": [
     "binance_archive"
    ],
-   "status": "data_collection",
+   "status": "registered_awaiting_data",
    "tier": "build_needed",
    "trials": 4,
    "why": "Fear & Greed history not reachable from the sandbox"
@@ -260,8 +238,27 @@
    ],
    "status": "rejected",
    "tier": "rejected",
-   "trials": 6,
-   "why": "Rejected 2026-12-08, run 53f81c36148fe8f4. Best taker_flow(k=10,lookback_d=7): OOS Sharpe 0.24, CAGR -18.6%, max DD 98.4%, 4,209 round trips; matched excess Sharpe -0.86; fails 2x cost stress. Next-open fills were one hour more favourable than registered, so the hourly-delay test was not needed."
+   "trials": 12,
+   "why": "Rejected 2026-12-08, run 53f81c36148fe8f4. Best taker_flow(k=10,lookback_d=7): OOS Sharpe 0.24, CAGR -18.6%, max DD 98.4%, 4,209 round trips; matched excess Sharpe -0.86; fails 2x cost stress. Next-open fills were one hour more favourable than registered, so the hourly-delay test was not needed. Re-run as registered (01:00 UTC fill, taker_flow_h1, run 14d0315b2439c833, 86 trials): OOS Sharpe 0.22, CAGR -20.2%, matched excess Sharpe -0.94, excess DSR 0.000, holdout -1.45 / -69.0%; 02:00 delay stress Sharpe 0.22. Rejected under both fill rules."
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive"
+   ],
+   "forward_days_needed": 0,
+   "id": "H4-listing-supply",
+   "market": "crypto_spot_alt",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "rejected",
+   "tier": "rejected",
+   "trials": 2,
+   "why": "Rejected 2026-12-08, run 14d0315b2439c833. Best listing_ew(exclude_days=365): OOS Sharpe 0.56 vs EW 0.55, matched excess Sharpe 0.22 vs bar 0.85, excess DSR 0.064, holdout -1.04 / -47.9% (EW -59.8%). Random-drop p 0.01 on gross Sharpe (reported, not a gate) but total gross excess -0.53; 112 distinct pairs excluded."
   }
  ]
 }

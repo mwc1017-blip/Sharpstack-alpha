@@ -1,0 +1,27 @@
+{
+ "window": [
+  "2020-01-01",
+  "2025-12-01"
+ ],
+ "e3_delay": {
+  "pick": "taker_flow_h1(k=10,lookback_d=7)",
+  "01:00": {
+   "sharpe": 0.216016583760017,
+   "total_return": -0.7440911027364583,
+   "orders_failed": 30
+  },
+  "02:00": {
+   "sharpe": 0.22175768284932282,
+   "total_return": -0.7376063333889311,
+   "orders_failed": 65
+  }
+ },
+ "h4": {
+  "pick": "listing_ew(exclude_days=365)",
+  "gross_sharpe": 0.5295549321628608,
+  "bench_gross_sharpe": 0.5186062006870865,
+  "random_drop_p": 0.01,
+  "distinct_pairs_excluded": 112,
+  "total_gross_excess": -0.5259581392940218
+ }
+}
