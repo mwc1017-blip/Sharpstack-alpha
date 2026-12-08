@@ -127,6 +127,12 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
 - **Grid (6):** p {0.9, 0.95} x h {3, 7, 14}; r fixed at the median absolute 7-day return.
 - **Execution, benchmark, validation:** as E1.
 - **Failure criteria:** as E1; also fails if the signal fires on fewer than 30 days OOS.
+- **Addendum, 2026-12-08, before the first E2 run:** BTC only. The grid has no universe
+  dimension, so it is one universe, and BTC has the longest OI series (2020-09 onward; the archive
+  is one file per symbol per day, about 2,300 files per symbol). OI(D) = `sum_open_interest` of the
+  last 5-minute snapshot stamped on day D. The 7-day OI-change percentile and the median |7-day
+  return| use the previous 365 days (at least 180), so r is point-in-time, not a full-sample median.
+  Unknown features = hold BTC. A signal on day t means cash for days t..t+h-1 (renewed by a new signal).
 
 ### E3 (H3). Taker-flow imbalance
 - **Rationale:** persistent aggressive buying carries information that is absorbed slowly.
@@ -138,6 +144,12 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   forward engine), costs as now; must clear about 30-45 bps a round trip.
 - **Benchmark:** EW universe, exposure-matched; random-k null.
 - **Failure criteria:** any gate; or the edge disappears with one more hour of delay.
+- **Addendum, 2026-12-08, before the first E3 run:** decisions are taken at the daily close, so
+  24h/72h/168h lookbacks are exactly 1/3/7 daily klines; the taker-buy quote volume comes from the
+  same checksummed kline files. z = share over the lookback vs its previous 90 values (at least 60).
+  Fills use the daily engine's next-open rule (00:00 UTC), one hour earlier than the registered
+  01:00 fill. This deviation can only favour the hypothesis: if E3 fails here it fails; if it
+  passes, the 01:00 and 02:00 hourly-delay tests must run before any claim.
 
 ### E4 (H6). Solana new-token screen (PumpGrok's domain, tested properly)
 - **Rationale:** most new tokens go to zero; deterministic red flags (live mint or freeze

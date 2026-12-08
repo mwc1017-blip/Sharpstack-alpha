@@ -88,6 +88,8 @@ class Panel:
         self.min_history = min_history
         self._ucache: dict = {}
         self.funding_z: dict[str, list] = {}  # set by funding.attach (E1); empty otherwise
+        self.oi_feat: dict[str, list] = {}    # set by altdata.attach (E2)
+        self.taker_z: dict[int, dict] = {}    # set by altdata.attach (E3): lookback_days -> sym -> z
         self._adv = self._compute_adv()
         self._vol = self._compute_vol()
 
@@ -218,6 +220,16 @@ class View:
     def funding_z(self, sym: str) -> float | None:
         """E1 funding-crowding z at close t (prints strictly before the close); None if unknown."""
         z = self._p.funding_z.get(sym)
+        return z[self.t] if z is not None else None
+
+    def oi(self, sym: str) -> dict | None:
+        """E2 open-interest features at close t; None if unknown."""
+        f = self._p.oi_feat.get(sym)
+        return f[self.t] if f is not None else None
+
+    def taker_z(self, sym: str, lookback_days: int) -> float | None:
+        """E3 taker-buy share z at close t; None if unknown."""
+        z = self._p.taker_z.get(lookback_days, {}).get(sym)
         return z[self.t] if z is not None else None
 
     def good(self, sym: str) -> bool:

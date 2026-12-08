@@ -151,6 +151,33 @@ class FundingFilterEW(Strategy):
         return {s: 1.0 / len(u) for s in keep}
 
 
+@dataclass(kw_only=True)
+class OIBuildupBTC(Strategy):
+    """E2: hold BTC; when 7-day OI change is above its trailing p-percentile while |7-day return| is
+    below its trailing median, go to cash for h days. Unknown features = hold."""
+
+    family: str = "oi_btc"
+
+    def targets(self, v, holdings, state):
+        f = v.oi("BTCUSDT")
+        if f is not None and f["oi_pct"] > self.params["p"] and f["abs_r7"] < f["med_abs_r7"]:
+            state["cash_until"] = v.t + self.params["hold"]
+        return {} if v.t < state.get("cash_until", -1) else {"BTCUSDT": 1.0}
+
+
+@dataclass(kw_only=True)
+class TakerFlow(Strategy):
+    """E3: every day, hold the top-k of the liquid universe by taker-buy share z over the lookback."""
+
+    family: str = "taker_flow"
+
+    def targets(self, v, holdings, state):
+        L = self.params["lookback_d"]
+        scored = sorted(((z, s) for s in v.universe() if (z := v.taker_z(s, L)) is not None), reverse=True)
+        k = self.params["k"]
+        return {s: 1.0 / k for _, s in scored[:k]}
+
+
 # ---------------- benchmarks ----------------
 
 @dataclass(kw_only=True)
@@ -214,6 +241,12 @@ def research_grid() -> list[Strategy]:
         out.append(FundingFilterBTC(params={"z": z}))
     for z in (1.0, 1.5, 2.0):
         out.append(FundingFilterEW(params={"z": z}))
+    # E2 (H2), registered 2026-12-08: +6 trials (66 -> 72)
+    for p, h in itertools.product((0.9, 0.95), (3, 7, 14)):
+        out.append(OIBuildupBTC(params={"p": p, "hold": h}))
+    # E3 (H3), registered 2026-12-08: +6 trials (72 -> 78). Lookback 24h/72h/168h = 1/3/7 days.
+    for k, lb in itertools.product((5, 10), (1, 3, 7)):
+        out.append(TakerFlow(params={"k": k, "lookback_d": lb}))
     return out
 
 
