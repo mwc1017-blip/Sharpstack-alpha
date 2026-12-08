@@ -227,6 +227,31 @@
     "Stooq daily",
     "Alpaca paper (sign-up)"
    ]
+  },
+  {
+   "id": "H12-xs-funding-positioning",
+   "status": "testing",
+   "experiment": "H12",
+   "families": [
+    "funding_xs"
+   ],
+   "grid": {
+    "k": [
+     5,
+     10
+    ],
+    "lookback_d": [
+     7,
+     30
+    ]
+   },
+   "trials": 4,
+   "benchmark": "exposure-matched EW universe + random-k",
+   "data": [
+    "futures/um/fundingRate"
+   ],
+   "spec": "docs/PHASE2.md",
+   "origin": "research task demonstration 2026-12-08"
   }
  ]
 }

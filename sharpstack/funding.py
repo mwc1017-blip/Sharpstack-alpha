@@ -111,5 +111,17 @@ def zscores(dates: list[str], daily: dict[str, float]) -> list[float | None]:
     return out
 
 
+def rolling_mean(dates: list[str], daily: dict[str, float], L: int) -> list[float | None]:
+    """H12: mean daily funding over the L days ending at t (all L required); known at close t."""
+    out: list[float | None] = [None] * len(dates)
+    for i in range(L - 1, len(dates)):
+        w = [daily.get(dates[j]) for j in range(i - L + 1, i + 1)]
+        if all(x is not None for x in w):
+            out[i] = sum(w) / L
+    return out
+
+
 def attach(panel, funding: dict[str, dict[str, float]]) -> None:
     panel.funding_z = {s: zscores(panel.dates, f) for s, f in funding.items() if s in panel.bars}
+    panel.funding_mean = {L: {s: rolling_mean(panel.dates, f, L) for s, f in funding.items() if s in panel.bars}
+                          for L in (7, 30)}

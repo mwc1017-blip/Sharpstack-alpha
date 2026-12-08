@@ -200,6 +200,19 @@ class ListingFilterEW(Strategy):
         return {s: 1.0 / len(u) for s in u if v.listed_days(s) > self.params["exclude_days"]}
 
 
+
+@dataclass(kw_only=True)
+class FundingXS(Strategy):
+    """H12: every 7 days hold the k universe members with the most negative mean funding over L days."""
+
+    family: str = "funding_xs"
+    rebalance_every: int = 7
+
+    def targets(self, v, holdings, state):
+        L, k = self.params["lookback_d"], self.params["k"]
+        scored = sorted((m, s) for s in v.universe() if (m := v.funding_mean(s, L)) is not None)
+        return {s: 1.0 / k for _, s in scored[:k]}
+
 # ---------------- benchmarks ----------------
 
 @dataclass(kw_only=True)
@@ -275,6 +288,9 @@ def research_grid() -> list[Strategy]:
     # H4 listing supply, registered 2026-12-08: +2 trials (84 -> 86)
     for n in (180, 365):
         out.append(ListingFilterEW(params={"exclude_days": n}))
+    # H12 cross-sectional funding positioning (research task), 2026-12-08: +4 trials (86 -> 90)
+    for k, lb in itertools.product((5, 10), (7, 30)):
+        out.append(FundingXS(params={"k": k, "lookback_d": lb}))
     return out
 
 
