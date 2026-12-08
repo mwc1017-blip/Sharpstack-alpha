@@ -56,6 +56,9 @@ def month_usage(repo: str, token: str, now: dt.datetime) -> dict:
 
 
 def plan(minutes_mtd: int, now: dt.datetime, conf: dict, storage_mb: float | None = None) -> dict:
+    if "allowance_minutes" not in conf:  # dollar allowance -> Linux 2-core minutes
+        conf = dict(conf, allowance_minutes=conf["allowance_usd"] / conf["rate_usd_per_minute"],
+                    paper_reserve_minutes_per_day=conf["paper_reserve_usd_per_day"] / conf["rate_usd_per_minute"])
     days = calendar.monthrange(now.year, now.month)[1]
     elapsed = max(now.day - 1 + now.hour / 24, 0.5)
     projected = minutes_mtd / elapsed * days
@@ -71,7 +74,8 @@ def plan(minutes_mtd: int, now: dt.datetime, conf: dict, storage_mb: float | Non
         mode, _ = "essential", reasons.append(f"datasets {storage_mb:.0f} MB > {conf['storage_limit_mb']} MB")
     if share > conf["pause_above_projected_share"] or headroom <= 0:
         mode, _ = "paused", reasons.append("allowance reserved for the paper step")
-    return {"mode": mode, "minutes_mtd": minutes_mtd, "projected_month": round(projected),
+    return {"mode": mode, "minutes_mtd": minutes_mtd,
+            "usd_mtd": round(minutes_mtd * conf.get("rate_usd_per_minute", 0.006), 3), "projected_month": round(projected),
             "allowance": conf["allowance_minutes"], "projected_share": round(share, 3),
             "paper_reserve_remaining": round(paper_need), "headroom": round(headroom),
             "storage_mb": storage_mb, "reasons": reasons,

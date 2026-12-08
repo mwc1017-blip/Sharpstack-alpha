@@ -106,3 +106,12 @@ class TestNoLiveTrading(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchedulesDisabled(unittest.TestCase):
+    def test_no_active_schedule(self):
+        """Matt, 2026-12-08: every schedule stays disabled until he activates it in its own commit."""
+        import re
+        for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            live = [l for l in wf.read_text().splitlines() if not l.lstrip().startswith("#")]
+            self.assertFalse(any(re.match(r"\s*schedule:", l) for l in live), wf.name)

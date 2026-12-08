@@ -202,18 +202,19 @@ def parse_hourly_opens(blob: bytes, hours=(1, 2)) -> dict[str, dict[int, float]]
 
 
 def fetch_hourly_opens(symbols: list[str], start_month: str = "2019-12", workers: int = 32, log=print) -> dict:
-    keys = []
-    for s in symbols:
-        for period in ("monthly", "daily"):
-            _, ks = D._list(f"data/spot/{period}/klines/{s}/1h/")
-            for k in ks:
-                if not k.endswith(".zip"):
-                    continue
-                stamp = k.rsplit("-1h-", 1)[-1][:-4]
-                if period == "monthly" and stamp >= start_month:
-                    keys.append((s, k))
-                elif period == "daily" and stamp >= "2026-12-01":  # month not yet in a monthly file
-                    keys.append((s, k))
+    def keys_for(s):
+        out = []
+        _, ks = D._list(f"data/spot/monthly/klines/{s}/1h/")
+        out += [(s, k) for k in ks if k.endswith(".zip") and k.rsplit("-1h-", 1)[-1][:-4] >= start_month]
+        # daily files only for the month not yet in a monthly file: start listing past older keys
+        pre = f"data/spot/daily/klines/{s}/1h/"
+        body = D._get(f"{D.BASE}?prefix={pre}&marker={pre}{s}-1h-2026-11-30.zip.CHECKSUM").decode()
+        import re as _re
+        out += [(s, k) for k in _re.findall(r"<Key>([^<]+)</Key>", body) if k.endswith(".zip")]
+        return out
+
+    with ThreadPoolExecutor(workers) as ex:
+        keys = [k for ks in ex.map(keys_for, symbols) for k in ks]
     log(f"hourly: {len(keys)} files for {len(symbols)} symbols")
     with ThreadPoolExecutor(workers) as ex:
         got = list(ex.map(lambda sk: (sk[0],) + D._fetch_verified(sk[1]), keys))

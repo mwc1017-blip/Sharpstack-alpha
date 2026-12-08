@@ -1,7 +1,8 @@
 {
- "_note": "Resource guard for GitHub Actions (CLAUDE.md: $0 spend). The paper step always runs; collection degrades first. Allowance is the Free plan's included private-repo minutes (about 2,000/month; Matt to confirm his plan). Storage limit is for the datasets branch checkout.",
- "allowance_minutes": 2000,
- "paper_reserve_minutes_per_day": 8,
+ "_note": "Resource guard for GitHub Actions ($0 spend). GitHub's included compute is a dollar amount (docs.github.com, billing for GitHub Actions, checked 2026-12-08: Free $12/month, Pro $18; Linux 2-core x64 $0.006/min; artifact storage 500 MB Free / 1 GB Pro; cache 10 GB per repo, separate). Matt's actual plan is UNVERIFIED: set allowance_usd to his plan's figure. All jobs use ubuntu-latest (Linux 2-core x64). The paper step is never skipped by this guard, but nothing can guarantee it runs once the allowance is exhausted: missed days are recorded in ledger/paper.jsonl as missed_run at the next run.",
+ "allowance_usd": 12.0,
+ "rate_usd_per_minute": 0.006,
+ "paper_reserve_usd_per_day": 0.06,
  "essential_above_projected_share": 0.80,
  "pause_above_projected_share": 0.95,
  "storage_limit_mb": 800,
