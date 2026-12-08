@@ -10,6 +10,7 @@
   python -m sharpstack broker-paper-init --approval FILE  record the paper account's starting balance (Matt)
   python -m sharpstack broker-paper-step                 one Alpaca PAPER lifecycle run
   python -m sharpstack capital-replay STRATEGY_ID --from YYYY-MM-DD   simulated capital rehearsal
+  python -m sharpstack collect [--only a,b]              Phase 2 forward recorders (read-only)
 """
 
 from __future__ import annotations
@@ -43,6 +44,9 @@ def main(argv=None) -> int:
     cr.add_argument("--from", dest="start", default="2025-12-01")
     cr.add_argument("--deposit", type=float, default=1000.0)
     cr.add_argument("--out", default=None)
+    co = sub.add_parser("collect")
+    co.add_argument("--only", default=None, help="comma-separated collector names")
+    co.add_argument("--expected-every-hours", type=float, default=2.0)
     for c in ("quality", "research", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
@@ -85,6 +89,10 @@ def main(argv=None) -> int:
         from .capital.replay import run as replay
         out = Path(a.out) if a.out else ROOT / "reports" / "capital" / ("replay_" + re.sub(r"[^A-Za-z0-9]+", "_", a.strategy).strip("_")[:60])
         print(json.dumps(replay(a.strategy, a.start, out, a.deposit), indent=1, default=str))
+    elif a.cmd == "collect":
+        from .collect import run as collect_run
+        print(json.dumps(collect_run(a.only.split(",") if a.only else None,
+                                     expected_every_hours=a.expected_every_hours), indent=1))
     return 0
 
 
@@ -118,6 +126,12 @@ def verify_all() -> int:
             continue
         r = verify(ROOT / "ledger" / f"{name}.jsonl")
         print(f"ledger/{name}.jsonl: {r}")
+        ok &= r["ok"]
+    from .collect.store import datasets_root
+    cl = datasets_root() / "ledger" / "collect.jsonl"
+    if cl.exists():
+        r = verify(cl)
+        print(f"{cl}: {r}")
         ok &= r["ok"]
     m = ROOT / "data" / "manifest.json"
     if m.exists():

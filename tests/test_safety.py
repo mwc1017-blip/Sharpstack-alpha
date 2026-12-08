@@ -15,18 +15,25 @@ FORBIDDEN_CODE = {
     r"private[_ ]?key|seed[_ ]?phrase|mnemonic|keypair": "wallet key material",
     r"\bhmac\b|signature|\bsign\(": "request signing",
     r"/api/v\d/order|/fapi/|/sapi/|createOrder|place_order|submit_order": "exchange order endpoints",
-    r"solders|solana\.|web3|eth_account|ccxt|alpaca_trade_api|alpaca\.trading": "trading/wallet SDKs",
+    r"solders|\bfrom solana\b|\bimport solana\b|solana\.(rpc|transaction|keypair)|web3|eth_account|ccxt|alpaca_trade_api|alpaca\.trading": "trading/wallet SDKs",
+    r"sendTransaction|sendRawTransaction|simulateTransaction|requestAirdrop|/swap(?!/v1/quote)\b|swapTransaction|/ultra/v1/(order|execute)": "transaction or swap calls",
     r"method=[\"'](POST|PUT|DELETE)|requests\.(post|put|delete)|data=": "network writes",
 }
 ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com",
                  # Alpaca PAPER trading host and its market-data host (Matt, 2026-12-08). The live
                  # trading host is never allowed; see test_no_live_broker_host.
-                 "paper-api.alpaca.markets", "data.alpaca.markets"}
+                 "paper-api.alpaca.markets", "data.alpaca.markets",
+                 # Phase 2 read-only collectors (public market data, no keys)
+                 "data-api.binance.vision", "api.geckoterminal.com", "api.dexscreener.com",
+                 "api.mainnet-beta.solana.com", "api.exchange.coinbase.com", "api.kraken.com",
+                 "www.okx.com", "api.coingecko.com", "api.alternative.me"}
 # (file, matched text) pairs allowed despite FORBIDDEN_CODE, each for a stated reason.
 EXEMPT = {
     # Alpaca paper adapter: the two auth header names and the JSON body of a paper order.
     ("sharpstack/capital/alpaca.py", "API-KEY"), ("sharpstack/capital/alpaca.py", "SECRET"),
     ("sharpstack/capital/alpaca.py", "data="),
+    # The single collector request body: Solana JSON-RPC reads, behind a read-only allowlist.
+    ("sharpstack/collect/net.py", "data="),
 }
 SECRET_PATTERNS = [
     r"AKIA[0-9A-Z]{16}", r"ghp_[A-Za-z0-9]{36}", r"github_pat_[A-Za-z0-9_]{40,}", r"sk-[A-Za-z0-9]{20,}",
@@ -55,6 +62,10 @@ class TestNoLiveTrading(unittest.TestCase):
             text = p.read_text()
             self.assertIsNone(re.search(r"(?<!paper-)api\.alpaca\.markets", text), p)
             self.assertNotIn("api.coinbase.com/api/v3/brokerage/orders", text, p)
+
+    def test_rpc_allowlist_is_read_only(self):
+        from sharpstack.collect.net import READ_ONLY_RPC
+        self.assertTrue(all(m.startswith("get") for m in READ_ONLY_RPC), READ_ONLY_RPC)
 
     def test_only_known_data_hosts(self):
         hosts = set()
