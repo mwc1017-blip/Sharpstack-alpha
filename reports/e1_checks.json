@@ -1,0 +1,68 @@
+{
+ "window": [
+  "2020-01-01",
+  "2025-12-01"
+ ],
+ "seed": 20261208,
+ "btc": {
+  "1.0": {
+   "gross_sharpe": 0.8709090542510539,
+   "days_out": 262,
+   "random_timing_p": 0.697,
+   "episodes": 20,
+   "total_gross_excess": -0.7389588091968456,
+   "top4_sum": 0.31475535833799917,
+   "fails": true
+  },
+  "1.5": {
+   "gross_sharpe": 0.9315799950989806,
+   "days_out": 140,
+   "random_timing_p": 0.65,
+   "episodes": 16,
+   "total_gross_excess": -0.4745480177001844,
+   "top4_sum": 0.2698637106637347,
+   "fails": true
+  },
+  "2.0": {
+   "gross_sharpe": 0.9744943616348056,
+   "days_out": 94,
+   "random_timing_p": 0.536,
+   "episodes": 11,
+   "total_gross_excess": -0.2753131527706536,
+   "top4_sum": 0.26292112533084977,
+   "fails": true
+  }
+ },
+ "ew": {
+  "1.0": {
+   "gross_sharpe": 0.37118781642744964,
+   "bench_gross_sharpe": 0.5186062006870865,
+   "avg_dropped": 2.5303100416473856,
+   "random_drop_p": 0.79,
+   "episodes": 44,
+   "total_gross_excess": -0.8884562968334904,
+   "top4_sum": 0.23893023010418357,
+   "fails": true
+  },
+  "1.5": {
+   "gross_sharpe": 0.3945305564317611,
+   "bench_gross_sharpe": 0.5186062006870865,
+   "avg_dropped": 1.5150393336418324,
+   "random_drop_p": 0.98,
+   "episodes": 26,
+   "total_gross_excess": -0.7335601286919244,
+   "top4_sum": 0.16686882892228255,
+   "fails": true
+  },
+  "2.0": {
+   "gross_sharpe": 0.4586339389718549,
+   "bench_gross_sharpe": 0.5186062006870865,
+   "avg_dropped": 0.976399814900509,
+   "random_drop_p": 0.815,
+   "episodes": 25,
+   "total_gross_excess": -0.379754671486259,
+   "top4_sum": 0.09178052934978811,
+   "fails": true
+  }
+ }
+}
