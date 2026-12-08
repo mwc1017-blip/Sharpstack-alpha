@@ -11,10 +11,14 @@
 # monthly allowance; with no payment method, usage beyond it is blocked, not billed.
 # No secrets are used. GITHUB_TOKEN is only used to push the ledger/report commit.
 name: paper-step
+# ACTIVATION (Matt, 2026-12-08T17:07Z: not yet): merging this file does NOT start the schedule.
+# On Matt's go, one commit replaces the `on:` block below with exactly:
+#   on:
+#     schedule:
+#       - cron: "30 2 * * *"
+#       - cron: "30 4 * * *"   # catch-up for late archive files
+#     workflow_dispatch: {}
 on:
-  schedule:
-    - cron: "30 2 * * *"
-    - cron: "30 4 * * *"   # catch-up for late archive files
   workflow_dispatch: {}
 permissions:
   contents: write
