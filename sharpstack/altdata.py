@@ -123,26 +123,33 @@ def load_taker() -> dict:
 
 
 def taker_z(dates: list[str], tk: dict[str, list[float]], lookback: int) -> list[float | None]:
-    share: list[float | None] = []
-    for i in range(len(dates)):
-        if i < lookback - 1:
-            share.append(None)
+    n = len(dates)
+    rows = [tk.get(d) for d in dates]
+    share: list[float | None] = [None] * n
+    for i in range(lookback - 1, n):
+        win = rows[i - lookback + 1:i + 1]
+        if any(r is None for r in win):
             continue
-        rows = [tk.get(dates[j]) for j in range(i - lookback + 1, i + 1)]
-        if any(r is None for r in rows):
-            share.append(None)
+        qv = sum(r[1] for r in win)
+        if qv > 0:
+            share[i] = sum(r[0] for r in win) / qv
+    out: list[float | None] = [None] * n
+    s1 = s2 = 0.0
+    cnt = 0
+    for i in range(n):
+        # history window = share[i-TK_HIST : i] (excludes i)
+        if i >= 1 and share[i - 1] is not None:
+            s1 += share[i - 1]; s2 += share[i - 1] ** 2; cnt += 1
+        j = i - TK_HIST - 1
+        if j >= 0 and share[j] is not None:
+            s1 -= share[j]; s2 -= share[j] ** 2; cnt -= 1
+        x = share[i]
+        if x is None or cnt < TK_MIN_HIST:
             continue
-        qv = sum(r[1] for r in rows)
-        share.append(sum(r[0] for r in rows) / qv if qv > 0 else None)
-    out: list[float | None] = []
-    for i, x in enumerate(share):
-        hist = [h for h in share[max(0, i - TK_HIST):i] if h is not None]
-        if x is None or len(hist) < TK_MIN_HIST:
-            out.append(None)
-            continue
-        mu = sum(hist) / len(hist)
-        sd = math.sqrt(sum((h - mu) ** 2 for h in hist) / (len(hist) - 1))
-        out.append((x - mu) / sd if sd > 0 else None)
+        mu = s1 / cnt
+        var = (s2 - cnt * mu * mu) / (cnt - 1)
+        if var > 1e-18:
+            out[i] = (x - mu) / math.sqrt(var)
     return out
 
 
