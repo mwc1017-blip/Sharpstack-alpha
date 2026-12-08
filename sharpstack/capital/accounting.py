@@ -38,6 +38,12 @@ class Book:
         self.history.append({"ts": ts, "type": "deposit", "symbol": "", "side": "", "qty": 0,
                              "price": 0, "amount": round(amount, 2), "fill_id": ""})
 
+    def withdraw(self, amount: float, ts: str) -> None:
+        self.cash -= amount
+        self.deposits -= amount
+        self.history.append({"ts": ts, "type": "withdrawal", "symbol": "", "side": "", "qty": 0,
+                             "price": 0, "amount": round(-amount, 2), "fill_id": ""})
+
     def apply(self, f: Fill) -> None:
         lots = self.open_lots.setdefault(f.symbol, [])
         if f.side == "buy":
@@ -65,6 +71,16 @@ class Book:
                              "qty": f.qty, "price": f.price,
                              "amount": round((-1 if f.side == "buy" else 1) * f.qty * f.price - f.fee, 2),
                              "fill_id": f.fill_id})
+
+    def fee_in_kind(self, symbol: str, qty: float, ts: str, ref: str) -> None:
+        """A fee charged in the asset itself: the lots shrink FIFO with zero proceeds."""
+        self.apply(Fill(f"fee-{ref}", ref, symbol, "sell", qty, 0.0, 0.0, ts))
+        self.history[-1]["type"] = "fee"
+
+    def fee_in_cash(self, amount: float, ts: str, ref: str) -> None:
+        self.cash -= amount
+        self.history.append({"ts": ts, "type": "fee", "symbol": "", "side": "", "qty": 0, "price": 0,
+                             "amount": round(-amount, 2), "fill_id": ref})
 
     def positions(self) -> dict[str, float]:
         return {s: sum(lt.qty for lt in v) for s, v in self.open_lots.items() if sum(lt.qty for lt in v) > 1e-12}

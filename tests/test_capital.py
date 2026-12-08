@@ -202,7 +202,17 @@ class TestAccounting(unittest.TestCase):
 
 class TestNoLivePath(unittest.TestCase):
     def test_capital_package_has_no_network_or_live_adapter(self):
+        """Network code is allowed in exactly one module, the Alpaca PAPER adapter, and that module
+        may only name the paper trading host and the market-data host."""
+        import re
+        text = (ROOT / "sharpstack" / "capital" / "alpaca.py").read_text()
+        hosts = set(re.findall(r"https://([A-Za-z0-9.-]+)", text))
+        self.assertEqual(hosts, {"paper-api.alpaca.markets", "data.alpaca.markets"})
+        for bad in ("wallets", "transfers", "/ach", "configurations", "withdraw", "journals"):
+            self.assertNotIn(bad, text.lower().replace("no transfers, no wallets", ""))
         for p in (ROOT / "sharpstack" / "capital").glob("*.py"):
+            if p.name == "alpaca.py":
+                continue
             tree = ast.parse(p.read_text())
             mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
             mods |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}

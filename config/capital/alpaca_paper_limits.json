@@ -1,0 +1,16 @@
+{
+  "_note": "Proposed hard limits for the Alpaca PAPER account (operational rehearsal). Not in force until Matt approves this exact file (approvals/capital/, sha256). Create the paper account with a $1,000 starting balance to match.",
+  "version": 1,
+  "environment": "paper",
+  "max_account_equity_usd": 1000,
+  "max_gross_exposure_frac": 1.0,
+  "max_position_frac": 1.0,
+  "max_order_notional_usd": 1100,
+  "max_daily_turnover_frac": 2.0,
+  "max_daily_loss_frac": 0.15,
+  "max_drawdown_frac": 0.30,
+  "max_orders_per_day": 6,
+  "allowed_symbols": ["BTC/USD"],
+  "reconcile_tolerance_usd": 1.0,
+  "long_only": true
+}

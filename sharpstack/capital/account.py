@@ -22,7 +22,13 @@ from .accounting import Book
 from .broker import Broker, Order
 from .limits import Limits
 
-HALT_FILE_NAME = "HALT"   # creating this file in the state directory halts at the next step
+HALT_FILE_NAME = "HALT"
+COOLING_OFF_DAYS = 30     # docs/CAPITAL_POLICY.md: no deposit within 30 days of a loss halt
+
+
+def _day(ts: str):
+    import datetime as _dt
+    return _dt.date.fromisoformat(ts[:10])   # creating this file in the state directory halts at the next step
 
 
 class CapitalAccount:
@@ -45,18 +51,56 @@ class CapitalAccount:
         self.day_turnover = 0.0
         self.day_orders = 0
         self.last_equity: float | None = None
+        self.applied: set[str] = set()
+        self.net_contributions = 0.0
+        if self.ledger.records():
+            self._restore()
+            return
         self.ledger.append("account_opened", {"mode": mode, "environment": limits.environment,
                                               "limits": limits.__dict__ | {"allowed_symbols": list(limits.allowed_symbols)},
                                               "approval": approval})
 
     # ---------------------------------------------------------------- manual actions
-    def deposit(self, amount: float, ts: str) -> None:
-        """Manual funding only. Strategy code has no path to this method."""
-        self.broker.deposit(amount)
+    def deposit(self, amount: float, ts: str, approval: dict | None = None) -> None:
+        """Manual funding only (docs/CAPITAL_POLICY.md). Strategy and runner code never call this.
+        In operate mode it needs an approval naming the amount. It is refused while halted, and while
+        the account is below its net contributions unless the approval says it is a deliberate
+        exception: losses are never replenished automatically or by default."""
+        if self.mode == "operate":
+            if not approval or approval.get("type") != "deposit" or approval.get("amount") != amount \
+                    or not approval.get("approved_by"):
+                raise PermissionError("a deposit needs an approval naming its amount (approvals/capital/)")
+            if self.halted:
+                raise PermissionError("no deposits while halted: resolve the halt first")
+            if self.last_equity is not None and self.last_equity < self.net_contributions \
+                    and not approval.get("below_water_exception"):
+                raise PermissionError("account is below net contributions: no replenishment of losses")
+            recent = [r for r in self.ledger.records() if r["kind"] == "halt"
+                      and r["payload"].get("reason") in ("max_drawdown", "max_daily_loss")
+                      and 0 <= (_day(ts) - _day(r["payload"]["ts"])).days < COOLING_OFF_DAYS]
+            if recent:
+                raise PermissionError(f"no deposits within {COOLING_OFF_DAYS} days of a loss halt")
+        if hasattr(self.broker, "deposit"):
+            self.broker.deposit(amount)
         self.book.deposit(amount, ts)
+        self.net_contributions += amount
         if self.last_equity is not None:
             self.last_equity += amount
-        self.ledger.append("deposit", {"ts": ts, "amount": amount, "by": "human (simulated)"})
+        self.ledger.append("deposit", {"ts": ts, "amount": amount, "approval": approval,
+                                       "by": "human" if approval else "human (simulated replay)"})
+
+    def record_withdrawal(self, amount: float, ts: str, approval: dict) -> None:
+        """Records a withdrawal Matt made himself at the broker. Never initiates a transfer."""
+        if not approval or approval.get("type") != "withdrawal" or approval.get("amount") != amount \
+                or not approval.get("approved_by"):
+            raise PermissionError("a withdrawal record needs an approval naming its amount")
+        if amount > self.book.cash + 1e-9:
+            raise ValueError("withdrawal exceeds uninvested cash")
+        self.book.withdraw(amount, ts)
+        self.net_contributions -= amount
+        if self.last_equity is not None:
+            self.last_equity -= amount
+        self.ledger.append("withdrawal", {"ts": ts, "amount": amount, "approval": approval})
 
     def halt(self, reason: str, ts: str, detail: dict | None = None) -> None:
         if self.halted:
@@ -77,16 +121,16 @@ class CapitalAccount:
         self.halted = None
 
     def emergency_flatten(self, ts: str, prices: dict[str, float], cost_bps: dict[str, float]) -> list:
-        """Sell everything at the given prices. Allowed while halted; a human action."""
-        fills = []
+        """Sell everything. Allowed while halted; triggered by a human or by a configured halt."""
+        acks = []
         for sym, q in sorted(self.book.positions().items()):
-            f = self.broker.submit(Order(f"{ts[:10]}-{sym}-flatten", sym, "sell", q, prices[sym]),
-                                   prices[sym], cost_bps.get(sym, 0.0), ts)
-            if f:
-                self.book.apply(f)
-                fills.append(f)
-                self.ledger.append("fill", f.__dict__ | {"flatten": True})
-        return fills
+            o = Order(f"{ts[:13]}-{sym}-flatten", sym, "sell", q, prices.get(sym, 0.0))
+            self.ledger.append("order_submitted", {"ts": ts, "order": o.__dict__, "flatten": True})
+            ack = self.broker.submit(o, prices.get(sym, 0.0), cost_bps.get(sym, 0.0), ts)
+            if ack is not None:
+                acks.append(ack)
+        self.sync_fills(ts)
+        return acks
 
     # ---------------------------------------------------------------- the daily step
     def step(self, ts: str, targets: dict[str, float], ref_prices: dict[str, float],
@@ -156,7 +200,6 @@ class CapitalAccount:
             orders.append(Order(f"{ts[:10]}-{sym}-{side}", sym, side, abs(dq), ref_prices[sym]))
         orders.sort(key=lambda o: (o.side != "sell", o.symbol))
 
-        n_filled = 0
         for o in orders:
             notional = o.qty * o.ref_price
             reason = None
@@ -173,15 +216,13 @@ class CapitalAccount:
                                                      "from_notional": round(notional, 2),
                                                      "to_notional": lim.max_order_notional_usd})
             self.ledger.append("order_submitted", {"ts": ts, "order": o.__dict__})
-            f = self.broker.submit(o, exec_prices[o.symbol], cost_bps.get(o.symbol, 0.0), ts)
+            ack = self.broker.submit(o, exec_prices.get(o.symbol, o.ref_price), cost_bps.get(o.symbol, 0.0), ts)
             self.day_orders += 1
-            if f is None:
-                self.ledger.append("order_not_filled", {"ts": ts, "client_id": o.client_id})
-                continue
-            self.book.apply(f)
-            self.day_turnover += f.qty * f.price
-            self.ledger.append("fill", f.__dict__)
-            n_filled += 1
+            self.day_turnover += o.qty * o.ref_price    # counted at submission, so the cap holds within a step
+            if ack is None:
+                self.ledger.append("order_not_accepted", {"ts": ts, "client_id": o.client_id})
+        n_filled = self.sync_fills(ts)
+        self.sync_fees(ts)
 
         rec = self.reconcile(ts, ref_prices)
         marks = {s: ref_prices.get(s, 0.0) for s in self.book.positions()}
@@ -201,8 +242,77 @@ class CapitalAccount:
         self.ledger.append("step_skipped", out)
         return out
 
+    def sync_fills(self, ts: str) -> int:
+        """Apply every broker fill not yet in the book (brokers may fill after the step)."""
+        n = 0
+        for f in self.broker.fills():
+            if f.fill_id in self.applied:
+                continue
+            self.book.apply(f)
+            self.applied.add(f.fill_id)
+            self.ledger.append("fill", f.__dict__ | {"synced_at": ts})
+            n += 1
+        return n
+
+    def sync_fees(self, ts: str) -> int:
+        """Apply broker fee activities not yet booked (e.g. Alpaca crypto fees, CFEE)."""
+        if not hasattr(self.broker, "fee_activities"):
+            return 0
+        n = 0
+        for a in self.broker.fee_activities():
+            if ("fee-" + str(a.get("id"))) in self.applied:
+                continue
+            p = {"id": str(a.get("id")), "ts": a.get("date") or a.get("transaction_time") or ts,
+                 "symbol": self._norm_symbol(a.get("symbol")), "qty": a.get("qty"), "net_amount": a.get("net_amount")}
+            self._apply_fee(p)
+            self.ledger.append("fee", p)
+            n += 1
+        return n
+
+    def _norm_symbol(self, s):
+        return getattr(self.broker, "_norm", {}).get(s, s)
+
+    def _apply_fee(self, p: dict) -> None:
+        if p.get("qty") not in (None, "", 0, "0") and p.get("symbol"):
+            self.book.fee_in_kind(p["symbol"], abs(float(p["qty"])), p["ts"], p["id"])
+        elif p.get("net_amount") not in (None, ""):
+            self.book.fee_in_cash(abs(float(p["net_amount"])), p["ts"], p["id"])
+        self.applied.add("fee-" + p["id"])
+
+    def monitor(self, ts: str, marks: dict[str, float]) -> dict:
+        """Between decisions: book new fills and fees, mark, check loss limits, reconcile."""
+        self.sync_fills(ts)
+        self.sync_fees(ts)
+        held = self.book.positions()
+        if any(s not in marks for s in held):
+            self.halt("missing_price_for_held_symbol", ts, {"symbols": [s for s in held if s not in marks]})
+            eq = self.last_equity
+        else:
+            eq = self.book.equity(marks)
+            self.peak = max(self.peak, eq)
+            dd = 1 - eq / self.peak if self.peak > 0 else 0.0
+            if dd >= self.lim.max_drawdown_frac:
+                self.halt("max_drawdown", ts, {"drawdown": round(dd, 4), "equity": round(eq, 2)})
+            if ts[:10] == self.day and self.day_start_equity:
+                dl = 1 - eq / self.day_start_equity
+                if dl >= self.lim.max_daily_loss_frac:
+                    self.halt("max_daily_loss", ts, {"daily_loss": round(dl, 4), "equity": round(eq, 2)})
+        rec = self.reconcile(ts, marks)
+        out = {"ts": ts, "equity": None if eq is None else round(eq, 2), "positions": held,
+               "unrealized": round(self.book.unrealized(marks), 2) if all(s in marks for s in held) else None,
+               "realized": round(self.book.realized(), 2), "reconciled": rec["ok"],
+               "halted": self.halted["reason"] if self.halted else None}
+        self.ledger.append("monitor", out)
+        return out
+
     def reconcile(self, ts: str, prices: dict[str, float]) -> dict:
-        """SharpStack's own book vs the broker's record, valued at the given prices."""
+        """SharpStack's own book vs the broker's record, valued at the given prices. Deferred while
+        the broker still has open orders (their fills are not final yet)."""
+        open_orders = self.broker.open_orders() if hasattr(self.broker, "open_orders") else []
+        if open_orders:
+            r = {"ts": ts, "ok": None, "deferred": True, "open_orders": len(open_orders)}
+            self.ledger.append("reconciliation", r)
+            return r
         mine, theirs = self.book.positions(), self.broker.positions()
         diffs = {}
         for s in sorted(set(mine) | set(theirs)):
@@ -216,6 +326,42 @@ class CapitalAccount:
         if not ok:
             self.halt("reconciliation_break", ts, r)
         return r
+
+
+def _restore_impl(self) -> None:
+    """Rebuild state from the ledger (event sourcing): the ledger is the account's state."""
+    from .broker import Fill
+    for r in self.ledger.records():
+        k, p = r["kind"], r["payload"]
+        if k == "deposit":
+            self.book.deposit(p["amount"], p["ts"])
+            self.net_contributions += p["amount"]
+        elif k == "withdrawal":
+            self.book.withdraw(p["amount"], p["ts"])
+            self.net_contributions -= p["amount"]
+        elif k == "fill":
+            f = Fill(**{x: p[x] for x in ("fill_id", "client_id", "symbol", "side", "qty", "price", "fee", "ts")})
+            self.book.apply(f)
+            self.applied.add(f.fill_id)
+        elif k == "fee":
+            self._apply_fee(p)
+        elif k == "halt":
+            self.halted = dict(p, seq=r["seq"])
+        elif k == "resume":
+            self.halted = None
+        elif k in ("step", "step_skipped") and p.get("equity") is not None:
+            self.last_equity = p["equity"]
+            self.peak = max(self.peak, p["equity"])
+            if p["ts"][:10] != self.day:
+                self.day, self.day_turnover, self.day_orders = p["ts"][:10], 0.0, 0
+        elif k == "order_submitted" and p["ts"][:10] == self.day:
+            self.day_orders += 1
+            self.day_turnover += p["order"]["qty"] * p["order"]["ref_price"]
+    self.ledger.append("account_restored", {"records": len(self.ledger.records()), "halted": bool(self.halted),
+                                            "positions": self.book.positions(), "cash": round(self.book.cash, 2)})
+
+
+CapitalAccount._restore = _restore_impl
 
 
 def load_approval_file(path: Path) -> dict:

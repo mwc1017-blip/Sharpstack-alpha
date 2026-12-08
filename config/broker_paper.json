@@ -1,0 +1,11 @@
+{
+  "_note": "Broker-paper operational rehearsal on an Alpaca PAPER account (docs/BROKER_PAPER.md). The strategy is the frozen tsmom_btc holdout pick, which did NOT pass the research gates: this tests the machinery, not an edge. Changing this file changes what the paper account trades; record why in the commit.",
+  "strategies": [
+    {"family": "tsmom_btc", "params": {"sma": 50}, "capital_share": 1.0, "internal_id": "tsmom_btc(sma=50)"}
+  ],
+  "symbol_map": {"BTCUSDT": "BTC/USD"},
+  "alpaca_symbols": ["BTC/USD"],
+  "protective_stop_frac": 0.15,
+  "flatten_on_halt": ["max_drawdown", "max_daily_loss"],
+  "expected_every_hours": 4
+}

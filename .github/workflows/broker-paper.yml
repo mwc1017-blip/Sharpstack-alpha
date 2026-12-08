@@ -1,0 +1,65 @@
+# Alpaca PAPER account: one operational lifecycle run (docs/BROKER_PAPER.md).
+#
+# Manual only until Matt approves a schedule (CLAUDE.md rule 8). Proposed: every 4 hours.
+# Credentials: the paper key pair lives ONLY in a GitHub Environment named "alpaca-paper"
+# (Settings > Environments), restricted to the main branch. It is a PAPER key: it cannot touch
+# money, and Alpaca rejects it on the live host. No other secret is referenced anywhere.
+name: broker-paper
+on:
+  workflow_dispatch:
+    inputs:
+      init_approval:
+        description: "One-time init only: path of Matt's deposit approval file (leave empty for a normal step)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: broker-paper
+  cancel-in-progress: false
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: alpaca-paper
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: binance-raw-${{ github.run_id }}
+          restore-keys: binance-raw-
+      - name: Safety and broker tests
+        run: python -m unittest tests.test_safety tests.test_capital tests.test_broker_paper
+      - name: Verify ledgers before writing
+        run: python -m sharpstack verify
+      - name: Fetch and checksum-verify data (signals use the same archive as research)
+        run: python -m sharpstack fetch --daily-from "$(date -u -d '-40 days' +%F)" --workers 32
+        env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
+      - name: Broker-paper init or step (paper host only)
+        run: |
+          if [ -n "$INIT_APPROVAL" ]; then
+            python -m sharpstack broker-paper-init --approval "$INIT_APPROVAL"
+          else
+            python -m sharpstack broker-paper-step
+          fi
+        env:
+          APCA_PAPER_KEY_ID: ${{ secrets.APCA_PAPER_KEY_ID }}
+          APCA_PAPER_SECRET_KEY: ${{ secrets.APCA_PAPER_SECRET_KEY }}
+          INIT_APPROVAL: ${{ inputs.init_approval }}
+      - name: Verify ledgers after writing
+        run: python -m sharpstack verify
+      - name: Commit ledger and report
+        run: |
+          git config user.name "sharpstack-bot"
+          git config user.email "sharpstack-bot@users.noreply.github.com"
+          git add ledger/broker_paper.jsonl reports/broker_paper
+          git commit -m "broker-paper step $(date -u +%FT%TZ)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --no-rebase --no-edit origin main
+          done
+          echo "::error::push failed after 3 attempts"; exit 1
