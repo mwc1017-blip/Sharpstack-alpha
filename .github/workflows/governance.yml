@@ -1,0 +1,33 @@
+# Governance check for research-task pull requests (Matt, 2026-12-09: the weekly research task must
+# not be able to change its own governance, risk controls, qualification gates or spending limits).
+#
+# pull_request_target runs THIS file and THESE scripts from main, not from the PR, so a PR that
+# edits the checks cannot weaken the check that judges it. The PR's code is only read (diff) and,
+# for the novelty fingerprint, imported after the read-only token is removed from git config.
+# Event trigger, not a schedule: about 1 runner-minute per research-task PR.
+# Binding only if a ruleset on main requires this check (private repos: GitHub Pro or above).
+name: governance
+on:
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  governance:
+    if: startsWith(github.head_ref, 'claude/research-task-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Judge the PR with main's checks
+        run: |
+          mkdir -p /tmp/gov && cp scripts/check_protected.py scripts/check_novelty.py /tmp/gov/
+          git fetch --no-tags origin "pull/${{ github.event.pull_request.number }}/head:pr"
+          git checkout -q pr
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          cp /tmp/gov/check_protected.py /tmp/gov/check_novelty.py scripts/
+          python3 scripts/check_protected.py origin/main
+          python3 scripts/check_novelty.py origin/main
