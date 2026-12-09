@@ -7,11 +7,13 @@
   python -m sharpstack paper-step                        advance paper trading to newest bar
   python -m sharpstack dashboard                         write reports/dashboard.html
   python -m sharpstack verify                            ledger chains + data checksums
+  python -m sharpstack capital-replay STRATEGY_ID --from YYYY-MM-DD   simulated capital rehearsal
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import json
 import sys
 from pathlib import Path
@@ -31,6 +33,11 @@ def main(argv=None) -> int:
     n.add_argument("text")
     pi = sub.add_parser("paper-init")
     pi.add_argument("--supersede", default=None, help="reason; only allowed before the first decision")
+    cr = sub.add_parser("capital-replay")
+    cr.add_argument("strategy")
+    cr.add_argument("--from", dest="start", default="2025-12-01")
+    cr.add_argument("--deposit", type=float, default=1000.0)
+    cr.add_argument("--out", default=None)
     for c in ("quality", "research", "paper-step", "dashboard", "verify"):
         sub.add_parser(c)
     a = ap.parse_args(argv)
@@ -60,6 +67,10 @@ def main(argv=None) -> int:
         print(build())
     elif a.cmd == "verify":
         return verify_all()
+    elif a.cmd == "capital-replay":
+        from .capital.replay import run as replay
+        out = Path(a.out) if a.out else ROOT / "reports" / "capital" / ("replay_" + re.sub(r"[^A-Za-z0-9]+", "_", a.strategy).strip("_")[:60])
+        print(json.dumps(replay(a.strategy, a.start, out, a.deposit), indent=1, default=str))
     return 0
 
 

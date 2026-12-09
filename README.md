@@ -52,6 +52,8 @@ On a home machine set `SHARPSTACK_BINANCE_BASE=https://data.binance.vision`.
 
 ## Components
 
+Capital management (simulation only, roadmap to bounded live operation): `docs/CAPITAL_MANAGEMENT.md`, `sharpstack/capital/`.
+
 | Component | File | Deterministic? |
 |---|---|---|
 | Market data + checksum verification | `sharpstack/data.py` | yes |
