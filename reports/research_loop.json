@@ -1,0 +1,46 @@
+{
+ "at": "2026-12-08T17:08:13+00:00",
+ "tasks": [
+  [
+   "propose",
+   "-",
+   "No hypothesis is testable now. NEEDS_CLAUDE: researcher agent proposes new pre-registered hypotheses (docs/DISCOVERY_ROADMAP.md rules)."
+  ],
+  [
+   "build_needed",
+   "H11-etf-momentum-lowvol",
+   "NEEDS_CLAUDE: no equity data source reachable from the sandbox yet"
+  ],
+  [
+   "build_needed",
+   "H4-listing-supply",
+   "NEEDS_CLAUDE: no pre-registered grid yet"
+  ],
+  [
+   "build_needed",
+   "H7-orderbook-imbalance",
+   "NEEDS_CLAUDE: bookDepth archive only from 2023; short OOS"
+  ],
+  [
+   "build_needed",
+   "H8-sentiment",
+   "NEEDS_CLAUDE: Fear & Greed history not reachable from the sandbox"
+  ],
+  [
+   "recording",
+   "H9-cross-exchange",
+   "0 of 60 days recorded (60 to first look)"
+  ],
+  [
+   "recording",
+   "H10-wallet-behaviour",
+   "0 of 90 days recorded (90 to first look)"
+  ],
+  [
+   "recording",
+   "H6-solana-new-token-screen",
+   "0 of 90 days recorded (90 to first look)"
+  ]
+ ],
+ "analyses": {}
+}

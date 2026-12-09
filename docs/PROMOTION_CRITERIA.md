@@ -1,6 +1,8 @@
 # Promotion Criteria (DRAFT for Matt's approval)
 
-Status: **draft, 2026-12-08. Not in force until Matt approves it** (approval = a commit that changes
+Status: **draft, revision 2 (2026-12-08, after Matt's 16:45Z direction: 180 days accepted as a
+minimum, not a sufficient condition; separate research and live risk limits; stress-tested costs).
+Not in force until Matt approves it** (approval = a commit that changes
 "DRAFT" to "APPROVED" with his name and date, merged by him). Once approved, a criterion changes
 only by the same route, and the old version stays in git history. Criteria are never loosened for
 a strategy that is already being evaluated.
@@ -21,7 +23,8 @@ All of the following, on data the strategy's design never saw:
 | 1.4 | Excess over exposure-matched own benchmark | Deflated ≥ 0.95 |
 | 1.5 | Random-selection null (where applicable) | Above 95th percentile |
 | 1.6 | Holdout (evaluated once) | Sharpe > 0 |
-| 1.7 | Cost stress | OOS Sharpe > 0 at 2x costs, and > 0 with a 1-day execution delay |
+| 1.7 | Cost stress | OOS Sharpe > 0 at 2x **and** 3x modelled costs, and > 0 with a 1-day execution delay. Break-even cost multiple reported (the multiple at which OOS Sharpe reaches 0) and must be ≥ 3 |
+| 1.7b | Venue cost structure | Net Sharpe > 0 under the target venue's real fee schedule and minimum order size at the proposed live cap (`scripts/capital_tiers.py`); orders lost to minimums ≤ 5% of orders |
 | 1.8 | Sample | ≥ 30 OOS round trips; ≥ 3 distinct profitable years or regimes |
 | 1.9 | Drawdown | OOS max drawdown ≤ 60% (paper limits will be tighter) |
 | 1.10 | Independent reproduction | The Verifier agent, in a fresh context from raw checksummed data, reproduces the report byte-for-byte and fails to break it |
@@ -38,10 +41,28 @@ All of the following, on data the strategy's design never saw:
 | 2.5 | Execution gap | Mean absolute fill gap, broker paper vs internal book, ≤ 25 bps per trade for BTC/ETH (≤ 75 bps for other assets). Broker paper P/L within 2 percentage points of internal per quarter |
 | 2.6 | Operations | Zero unexplained reconciliation breaks. Missed scheduled runs ≤ 2%. Every halt has a written root cause. No manual trade or manual edit of any ledger |
 | 2.7 | Data integrity | `python -m sharpstack verify` passes on every run; no unverified data used in a decision |
+| 2.8 | Statistical sufficiency | 180 days is the minimum, not the test. The forward record must also show probabilistic Sharpe vs 0 ≥ 0.80 on the broker-paper account. If not met at 180 days, observation continues; if not met by 365 days, the strategy goes back to research |
+| 2.9 | Independent validation | The Verifier agent, in a fresh context, rebuilds the forward P/L from the hash-chained ledgers and broker fills alone and matches it to the cent; any mismatch is a reconciliation break |
+| 2.10 | Measured execution costs | Costs are re-estimated from the forward record (broker-paper fill gaps and, where recorded, order-book spreads from `cex_books`), not taken from the model. Forward net Sharpe > 0 at the measured costs, at 2x them, and with the 95th-percentile observed slippage applied to every trade |
 
 Honest limit: 180 days cannot prove an edge. A true Sharpe of 1.0 has a standard error of about
 1.4 annualized over 180 days. Stage 2 therefore tests "no decay, no operational failure", not "edge
 confirmed". The edge evidence is the research stage; the forward stage tries to catch what research missed.
+
+## Risk limits: research allowances are not live limits
+
+| | Research and paper (experimental) | Live (proposed, for Matt's approval) |
+|---|---|---|
+| Purpose | Measure the strategy honestly, including bad periods | Protect Matt's money |
+| Drawdown | Research gate: OOS max drawdown ≤ 60% (criterion 1.9). Paper books: no halt below 60%, so a strategy's real drawdown profile is observed | Account halt and flatten at **20%** below the account's high-water mark (`max_drawdown_frac`); restart only by Matt after a written root cause |
+| Daily loss | Recorded, no halt | Halt at **5%** of equity in one day (`max_daily_loss_frac`) |
+| Position size | As designed by the strategy (up to 100% BTC) | ≤ 50% of the account in one asset; ≤ 100% gross; no leverage, no shorts |
+| Capital | Notional, any size | Account cap set by Matt (proposal: start $1,000); nothing above the cap is ever deployed |
+| After a loss | Continues | No automatic replenishment; no deposit within 30 days of a drawdown or daily-loss halt; losing the full cap ends that strategy's live programme |
+| Who changes it | Pre-registered gate changes, versioned (CLAUDE.md rule 5) | Only Matt, by approving a new limits file whose SHA-256 the code checks |
+
+A strategy whose research drawdown (say 45%) is far above the live limit (20%) will be halted by
+the live limit in an ordinary bad stretch. Criterion 3.6 makes that explicit before going live.
 
 ## Stage 3 → 4: Live readiness review → live, small (bounded autonomy)
 
@@ -52,6 +73,8 @@ confirmed". The edge evidence is the research stage; the forward stage tries to 
 | 3.3 | Capital policy (`docs/CAPITAL_POLICY.md`) approved, with an account cap Matt sets (proposed start: $1,000) |
 | 3.4 | Live keys are created by Matt with trade-only permission (no transfer or withdrawal), IP-restricted where the broker allows it, and stored outside the repo and outside any AI agent's reach |
 | 3.5 | **Matt's written authorization** naming: venue, strategy id, limits file SHA-256, account cap, start date |
+| 3.6 | Live-limit fit | Replaying the research and forward record under the live limits (20% drawdown halt, 5% daily loss) still gives net Sharpe > 0; the expected number of halts per year is stated in the review |
+| 3.7 | Zero exposure until then | No real capital, live key or live order exists before 3.1-3.6 are met and 3.5 is signed. No automatic replenishment at any stage |
 
 ## Stage 4 → 5: Scale
 

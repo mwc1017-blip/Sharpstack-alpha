@@ -1,15 +1,13 @@
-# Forward Validation Engine: advance the frozen paper book once a day.
-#
-# Approved by Matt on 2026-12-06 on condition of QA and the merge of PR 1, so the schedule
-# becomes active only when this file reaches the default branch.
-# 02:30 UTC as Matt asked (2026-12-06T03:49Z). Binance publishes each day's archive files between
-# ~01:45 and ~03:15 UTC (S3 LastModified, 2026-11-28 to 2026-12-05), so on some days the 02:30
-# run sees no new complete bar and does nothing. The 04:30 run is a catch-up: it is idempotent
-# (keyed events), acts only if a newer complete bar exists, and otherwise only records the check.
-#
-# Cost: GitHub-hosted runner minutes on a private repo come out of the account's included
-# monthly allowance; with no payment method, usage beyond it is blocked, not billed.
-# No secrets are used. GITHUB_TOKEN is only used to push the ledger/report commit.
+# Forward paper book: advance once a day. DISABLED: manual only (Matt, 2026-12-08T17:07Z).
+# Activation = one commit replacing `on:` with:
+#   on:
+#     schedule:
+#       - cron: "30 2 * * *"   # 02:30 UTC (Binance files land ~01:45-03:15)
+#       - cron: "30 4 * * *"   # idempotent catch-up
+#     workflow_dispatch: {}
+# Cost: ubuntu-latest (Linux 2-core, $0.006/min). Not guaranteed to run once the plan's included
+# compute is exhausted (no payment method = blocked); missed days are written to
+# ledger/paper.jsonl as missed_run at the next run. No secrets are used.
 name: paper-step
 # ACTIVATION (Matt, 2026-12-08T17:07Z: not yet): merging this file does NOT start the schedule.
 # On Matt's go, one commit replaces the `on:` block below with exactly:
@@ -22,13 +20,14 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  actions: read            # usage report only
 concurrency:
-  group: paper-step          # one writer at a time; a second trigger waits, never runs in parallel
+  group: main-writer       # shared with research-loop: one job writes ledger/ on main at a time
   cancel-in-progress: false
 jobs:
   step:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
@@ -39,27 +38,26 @@ jobs:
           path: data/raw
           key: binance-raw-${{ github.run_id }}
           restore-keys: binance-raw-
+      - name: Usage report (never skips this job)
+        run: python -m sharpstack budget --out reports/usage.json || true
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
       - name: Unit tests
         run: python -m unittest discover -s tests
       - name: Verify ledgers before writing
-        run: python -m sharpstack verify || (echo "::error::verification failed before the run" && exit 1)
+        run: python -m sharpstack verify
       - name: Fetch and checksum-verify data
         run: python -m sharpstack fetch --daily-from "$(date -u -d '-40 days' +%F)" --workers 32
         env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
-      - name: Paper step (idempotent; a retry appends only run records)
+      - name: Paper step (idempotent; records missed days)
         run: python -m sharpstack paper-step
       - name: Dashboard
         run: python -m sharpstack dashboard
       - name: Verify ledgers after writing
         run: python -m sharpstack verify
-      - name: Commit ledger and reports
-        run: |
-          git config user.name "sharpstack-bot"
-          git config user.email "sharpstack-bot@users.noreply.github.com"
-          git add ledger reports
-          git commit -m "paper step $(date -u +%FT%TZ)" || { echo "nothing to commit"; exit 0; }
-          for i in 1 2 3; do
-            git push && exit 0
-            git pull --no-rebase --no-edit origin main
-          done
-          echo "::error::push failed after 3 attempts"; exit 1
+      - name: Push (never merges ledgers written by another runner)
+        run: MSG="paper step $(date -u +%FT%TZ)" sh scripts/push_ledger.sh main ledger reports
+        env: {GIT_AUTHOR_NAME: sharpstack-bot, GIT_AUTHOR_EMAIL: sharpstack-bot@users.noreply.github.com,
+              GIT_COMMITTER_NAME: sharpstack-bot, GIT_COMMITTER_EMAIL: sharpstack-bot@users.noreply.github.com}
+      - name: Failure summary
+        if: failure()
+        run: echo "paper-step failed; no retry. The 04:30 catch-up or the next day re-runs idempotently and records any missed day." >> "$GITHUB_STEP_SUMMARY"

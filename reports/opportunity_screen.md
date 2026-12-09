@@ -2,15 +2,6 @@
 
 Venue facts checked 2026-12-08. Ranks readiness for the next gate, not expected profit.
 
-## Testable now
-
-Data free and in hand, grid pre-registered: can run through gates v2.1 now
-
-| Hypothesis | Market | Signal data | Paper execution | Round trip (bps) | Data cost | Detail |
-|---|---|---|---|---|---|---|
-| H1-funding-crowding | crypto_spot_major | binance_archive | binance_archive, alpaca_paper | 30 | $0 | 6 trials pre-registered |
-| H2-oi-positioning | crypto_spot_major | binance_archive | binance_archive, alpaca_paper | 30 | $0 | 6 trials pre-registered |
-
 ## Build needed
 
 Data free and retrievable, but code or a grid is missing
@@ -18,8 +9,6 @@ Data free and retrievable, but code or a grid is missing
 | Hypothesis | Market | Signal data | Paper execution | Round trip (bps) | Data cost | Detail |
 |---|---|---|---|---|---|---|
 | H11-etf-momentum-lowvol | us_equities_etf | stooq | alpaca_paper | 40 | $0 | no equity data source reachable from the sandbox yet |
-| H3-taker-flow | crypto_spot_major | binance_archive | binance_archive | 30 | $0 | needs the hourly engine path |
-| H4-listing-supply | crypto_spot_alt | binance_archive | binance_archive | 30 | $0 | no pre-registered grid yet |
 | H7-orderbook-imbalance | crypto_spot_major | binance_archive, coinbase_exchange_public, kraken_public, okx_public | binance_archive | 30 | $0 | bookDepth archive only from 2023; short OOS |
 | H8-sentiment | crypto_spot_major | binance_archive | binance_archive | 30 | $0 | Fear & Greed history not reachable from the sandbox |
 
@@ -48,14 +37,18 @@ Failed its gates; kept for the record
 | Hypothesis | Market | Signal data | Paper execution | Round trip (bps) | Data cost | Detail |
 |---|---|---|---|---|---|---|
 | H0-price-trend-and-xs | - | - | none | unknown | $0 | 0 of 4 passed (research run 89721be11f67eacb). No excess return over BTC buy-and-hold. |
+| H1-funding-crowding | crypto_spot_major | binance_archive | binance_archive, alpaca_paper | 30 | $0 | Rejected 2026-12-08, run 53f81c36148fe8f4 (78 cumulative trials; first run 2bb4ff664937a293 at 66). Best funding_btc(z=2.0): OOS Sharpe 0.85 vs BTC hold 1.01, matched excess Sharpe -0.48; funding_ew(z=2.0): OOS 0.44 vs EW 0.55. Random-timing p 0.54-0.70 (BTC), random-drop p 0.79-0.98 (EW); total gross excess negative at every threshold (reports/e1_checks.json). Crowded funding preceded further gains as often as falls. |
+| H2-oi-positioning | crypto_spot_major | binance_archive | binance_archive, alpaca_paper | 30 | $0 | Rejected 2026-12-08, run 53f81c36148fe8f4. Best oi_btc(hold=14,p=0.95): OOS Sharpe 1.09 vs BTC 1.01, matched excess Sharpe 0.60 vs bar 0.83, excess DSR 0.30, 16 round trips (too few), holdout Sharpe -0.81 (-36.3% vs BTC -49.6%). |
+| H3-taker-flow | crypto_spot_major | binance_archive | binance_archive | 30 | $0 | Rejected 2026-12-08, run 53f81c36148fe8f4. Best taker_flow(k=10,lookback_d=7): OOS Sharpe 0.24, CAGR -18.6%, max DD 98.4%, 4,209 round trips; matched excess Sharpe -0.86; fails 2x cost stress. Next-open fills were one hour more favourable than registered, so the hourly-delay test was not needed. Re-run as registered (01:00 UTC fill, taker_flow_h1, run 14d0315b2439c833, 86 trials): OOS Sharpe 0.22, CAGR -20.2%, matched excess Sharpe -0.94, excess DSR 0.000, holdout -1.45 / -69.0%; 02:00 delay stress Sharpe 0.22. Rejected under both fill rules. |
+| H4-listing-supply | crypto_spot_alt | binance_archive | binance_archive | 30 | $0 | Rejected 2026-12-08, run 14d0315b2439c833. Best listing_ew(exclude_days=365): OOS Sharpe 0.56 vs EW 0.55, matched excess Sharpe 0.22 vs bar 0.85, excess DSR 0.064, holdout -1.04 / -47.9% (EW -59.8%). Random-drop p 0.01 on gross Sharpe (reported, not a gate) but total gross excess -0.53; 112 distinct pairs excluded. |
 
 ## Coverage by market
 
 | Market | Open hypotheses |
 |---|---|
-| crypto_spot_major (BTC, ETH and top-30 spot pairs) | H1-funding-crowding, H2-oi-positioning, H3-taker-flow, H7-orderbook-imbalance, H8-sentiment |
+| crypto_spot_major (BTC, ETH and top-30 spot pairs) | H7-orderbook-imbalance, H8-sentiment |
 | crypto_perp_signals (Perpetual funding, open interest, basis used as signals for spot positions (no derivatives traded)) | none yet |
-| crypto_spot_alt (Smaller listed spot pairs) | H4-listing-supply |
+| crypto_spot_alt (Smaller listed spot pairs) | none yet |
 | cross_venue (Same asset on several venues at the same moment) | H9-cross-exchange |
 | solana_new_tokens (Tokens first seen in new or trending pool lists) | H6-solana-new-token-screen |
 | solana_liquid_tokens (Established Solana tokens routable on Jupiter) | none yet |

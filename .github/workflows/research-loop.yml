@@ -1,0 +1,76 @@
+# Autonomous research loop (deterministic part; no Claude session, no secrets).
+#
+# Weekly: refresh checksummed data, re-run every registered trial through gates v2.1 (verdicts
+# are re-evaluated on the new data, cumulative trial count unchanged), run due data-gated analyses
+# (E4 at 90/180 days), and write the next-task queue. It never registers trials or changes gates.
+#
+# DISABLED: manual only (CLAUDE.md rule 8). Proposed activation, one commit replacing `on:` with:
+#   on:
+#     schedule:
+#       - cron: "0 6 * * 0"   # Sundays 06:00 UTC
+#     workflow_dispatch: {}
+# Lowest priority: runs the research only when the guard says "full" (< 80% projected).
+name: research-loop
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: main-writer       # shared with paper-step
+  cancel-in-progress: false
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Resource guard
+        id: guard
+        run: |
+          python -m sharpstack budget > guard.txt || echo full > guard.txt
+          echo "mode=$(sed -n 1p guard.txt)" >> "$GITHUB_OUTPUT"; cat guard.txt
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
+      - uses: actions/cache@v4
+        if: steps.guard.outputs.mode == 'full'
+        with:
+          path: data/raw
+          key: binance-raw-${{ github.run_id }}
+          restore-keys: binance-raw-
+      - name: Data (checksummed)
+        if: steps.guard.outputs.mode == 'full'
+        run: python -m sharpstack fetch --workers 32
+        env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
+      - name: Funding, open interest, taker share
+        if: steps.guard.outputs.mode == 'full'
+        run: |
+          python - <<'PY'
+          from sharpstack.market import Panel
+          from sharpstack import funding, altdata
+          p = Panel.load()
+          syms = set()
+          for i in range(len(p.dates)):
+              if p.dates[i] >= "2019-01-01":
+                  syms |= set(p.universe(i))
+          funding.fetch(sorted(syms | {"BTCUSDT"}))
+          altdata.fetch_oi("BTCUSDT")
+          altdata.build_taker()
+          PY
+        env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
+      - name: Research (all registered trials)
+        if: steps.guard.outputs.mode == 'full'
+        run: python -m unittest discover -s tests && python -m sharpstack research && python -m sharpstack dashboard
+      - name: Datasets branch (read-only here)
+        run: git fetch --depth 1 origin datasets && git worktree add datasets FETCH_HEAD || mkdir -p datasets
+      - name: Loop (screen, due analyses, queue)
+        run: python -m sharpstack loop --datasets datasets && python -m sharpstack verify
+      - name: Push (never merges ledgers written by another runner)
+        run: MSG="research loop $(date -u +%FT%TZ)" sh scripts/push_ledger.sh main ledger/research.jsonl reports
+        env: {GIT_AUTHOR_NAME: sharpstack-bot, GIT_AUTHOR_EMAIL: sharpstack-bot@users.noreply.github.com,
+              GIT_COMMITTER_NAME: sharpstack-bot, GIT_COMMITTER_EMAIL: sharpstack-bot@users.noreply.github.com}
+      - name: Failure summary
+        if: failure()
+        run: echo "research-loop failed; no retry." >> "$GITHUB_STEP_SUMMARY"

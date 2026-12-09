@@ -26,7 +26,7 @@ and `make_broker("live")` raises.
 | Actionable quotes | **Yes** | Jupiter `swap/v2/order` without a taker returns a routed quote (in/out amounts, price impact, fee) and no transaction | Keyless 0.5 RPS. A quote is not a fill: no MEV, landing failure or priority-fee spike, so a 50 bps haircut and $0.05 per trade are added (estimates) |
 | Liquidity | **Yes** | GeckoTerminal pool reserves at first sight, DexScreener liquidity series | No history API: must be recorded |
 | Wallet activity | **Yes, raw, slowly** | Public RPC `getSignaturesForAddress` / `getTransaction` for the creator and top-5 holders, at first sight and 24 h | 100 req/10 s per IP, "not for production". Labelled "smart money" is paid (Nansen, Arkham) and parked |
-| New tokens | **Yes, a sample** | GeckoTerminal new and trending lists every run; Jupiter `tokens/v2/recent` daily | Not a census; sample chosen by clock time, followed to death, so survivorship-free |
+| New tokens | **Yes, a sample** | GeckoTerminal new and trending lists every run; Jupiter `tokens/v2/recent` daily | Not a census: under 3% of launches at a 2-hour interval (see PHASE2.md). No exclusion after first sight; entry into the sample is by list visibility, so not survivorship-free |
 
 All of it is built as collectors (`jupiter_shadow`, `solana_wallets`, `venue_coverage`,
 plus the Phase 2 set). None has been run live: the build sandbox gets HTTP 403 from these hosts,

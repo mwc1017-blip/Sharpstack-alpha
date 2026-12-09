@@ -5,21 +5,28 @@
 # cross-venue prices for BTC/ETH/SOL, OKX funding, CoinGecko trending and Fear & Greed.
 # Output goes to the `datasets` branch (never main), hash-chained in ledger/collect.jsonl there.
 #
-# SCHEDULE: manual only until Matt approves a cadence (CLAUDE.md rule 8). The approved line is
-# added under `on:` in its own commit. Every run is billed as at least 1 runner minute on a
-# private repo; with no payment method, usage beyond the free allowance is blocked, not billed.
+# DISABLED: manual only (CLAUDE.md rule 8; Matt 2026-12-08). Proposed activation (Matt's provisional
+# preference, subject to measured runtime and coverage), one commit replacing `on:` with:
+#   on:
+#     schedule:
+#       - cron: "15 */3 * * *"   # every 3 hours at :15 UTC
+#     workflow_dispatch: {}
+# Cost: ubuntu-latest ($0.006/min). The resource guard drops to essential Solana collectors at 80%
+# of the projected monthly allowance and skips collection at 95% (paper step keeps its reserve).
+# Writes only the `datasets` branch (single writer: concurrency group `collect`).
 name: collect
 on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  actions: read     # the resource guard reads this repo's run timings (no billing scope)
 concurrency:
   group: collect
   cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: {ref: main}
@@ -32,8 +39,23 @@ jobs:
           else
             git worktree add --orphan -b datasets datasets
           fi
+      - name: Resource guard (paper step first, then essential Solana collectors)
+        id: guard
+        run: |
+          mkdir -p datasets/state
+          python3 -m sharpstack budget --storage datasets --out datasets/state/usage.json > guard.txt || echo full > guard.txt
+          echo "mode=$(sed -n 1p guard.txt)" >> "$GITHUB_OUTPUT"
+          echo "only=$(sed -n 2p guard.txt)" >> "$GITHUB_OUTPUT"
+          cat guard.txt
+        env: {GITHUB_TOKEN: "${{ github.token }}"}
       - name: Collect (failures are recorded, not fatal)
-        run: python3 -m sharpstack collect --expected-every-hours 2
+        if: steps.guard.outputs.mode != 'paused'
+        run: |
+          if [ -n "${{ steps.guard.outputs.only }}" ]; then
+            python3 -m sharpstack collect --expected-every-hours 3 --only "${{ steps.guard.outputs.only }}"
+          else
+            python3 -m sharpstack collect --expected-every-hours 3
+          fi
         env: {SHARPSTACK_DATASETS: datasets}
       - name: Verify the collect ledger
         run: python3 -c "from sharpstack.ledger import verify; r = verify('datasets/ledger/collect.jsonl'); print(r); assert r['ok']"
@@ -49,3 +71,6 @@ jobs:
             sleep $((i * 10))
           done
           echo "::error::push failed after 3 attempts"; exit 1
+      - name: Failure summary
+        if: failure()
+        run: echo "collect failed; no retry. The next run logs the gap in datasets/ledger/collect.jsonl." >> "$GITHUB_STEP_SUMMARY"

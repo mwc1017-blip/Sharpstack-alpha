@@ -53,11 +53,18 @@ collectors are tested offline against fixture responses; the first live check is
 `collect` run on GitHub Actions. Response shapes that drift are still stored verbatim, so a
 parser change later loses nothing.
 
-**Sampling, stated plainly.** The Solana record is not a census of launches (thousands a day).
-It is every pool that appears in GeckoTerminal's new or trending list at each run time. The
-sample is chosen by clock time, not by outcome, and every token is followed from first sight
-whether it lives or dies, so it is free of survivorship bias, but trending lists are a selected
-population and results generalise only to "tokens visible on GeckoTerminal".
+**Sampling, stated plainly (revised 2026-12-08).** The Solana record is not a census. A
+third-party count puts pump.fun and LaunchLab at about 37,500 launches and 660 graduations a day
+(madeonsol.com, August 2026; not independently verified). Each run sees at most 60 new pools (3
+pages) plus 20 trending ones, so a run every 2 hours sees roughly 720-960 pools a day, under 3%
+of launches. Each run measures its own coverage (`state/coverage.jsonl`: pools seen vs pools
+created since the last run, from creation timestamps). What the design does guarantee is narrower:
+no token is dropped after first sight, and every adverse outcome is recorded as one (no entry
+quote, no exit route = total loss, exit backlog, vanished from DexScreener). Entry into the
+sample is by list visibility at run time, which is not random: the trending list is selected on
+activity. So the record is **not** called survivorship-free; results generalise only to "tokens
+visible on GeckoTerminal's new-pool list at a 2-hour sampling time", and E4 analyses the
+new-pool and trending entries separately.
 
 **Cost.** $0. Each run is one GitHub Actions job (billed as at least 1 minute on a private repo).
 Every 2 hours = 12 runs/day ≈ 360-720 minutes/month, plus the paper step ≈ 60-150. The free
@@ -99,6 +106,25 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   exposure.
 - **Failure criteria:** any gate fails, or the filter's excess return comes from fewer than 5
   distinct episodes (one-crash dependence).
+- **Addendum, 2026-12-08, written and committed before the first E1 run:**
+  - Daily funding = sum of the prints whose `calc_time` falls in that UTC day (keeps 8h/4h/1h
+    contracts comparable). The 00:00 print of day D+1 is not visible at the close of D.
+  - m7 = mean of the last 7 daily values; z = (m7 - mean H) / sd H, H = m7 over the previous 365
+    days, at least 180 values. Before that, z is unknown and the asset is held (no evidence of
+    crowding), so the filter equals its benchmark until mid-2020 for BTC. This dilutes, never
+    inflates, the excess.
+  - Spot symbol -> perpetual: same name, else the 1000x contract. 237 of 255 universe symbols
+    have a perp; the other 18 are always held in `funding_ew`.
+  - `funding_ew`: weights 1/|universe| for each kept asset, the rest in cash; full rebalance every
+    7 days like `bench_ew_universe`, and on other days only when the kept set changes.
+  - OOS window, folds, costs, holdout and gates are the same as every other family (gates v2.1).
+  - Random-timing null (`scripts/e1_checks.py`): BTC, the filter's on/off mask circularly shifted
+    by 1,000 random offsets (seed 20261208) over the OOS window; EW, on each day the same number of
+    assets dropped at random. Gross returns, no costs, for both the actual rule and the null.
+    Reported as a p-value; it does not override the gates.
+  - Episode test: an episode is a run of consecutive days with the filter active. Fail if total
+    gross excess over the benchmark is not positive, or if the 4 largest episodes account for
+    all of it.
 
 ### E2 (H2). Open-interest build-up without price follow-through
 - **Rationale:** fast OI growth with flat price = new leveraged positions at similar entry; a
@@ -108,6 +134,12 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
 - **Grid (6):** p {0.9, 0.95} x h {3, 7, 14}; r fixed at the median absolute 7-day return.
 - **Execution, benchmark, validation:** as E1.
 - **Failure criteria:** as E1; also fails if the signal fires on fewer than 30 days OOS.
+- **Addendum, 2026-12-08, before the first E2 run:** BTC only. The grid has no universe
+  dimension, so it is one universe, and BTC has the longest OI series (2020-09 onward; the archive
+  is one file per symbol per day, about 2,300 files per symbol). OI(D) = `sum_open_interest` of the
+  last 5-minute snapshot stamped on day D. The 7-day OI-change percentile and the median |7-day
+  return| use the previous 365 days (at least 180), so r is point-in-time, not a full-sample median.
+  Unknown features = hold BTC. A signal on day t means cash for days t..t+h-1 (renewed by a new signal).
 
 ### E3 (H3). Taker-flow imbalance
 - **Rationale:** persistent aggressive buying carries information that is absorbed slowly.
@@ -119,6 +151,19 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   forward engine), costs as now; must clear about 30-45 bps a round trip.
 - **Benchmark:** EW universe, exposure-matched; random-k null.
 - **Failure criteria:** any gate; or the edge disappears with one more hour of delay.
+- **Addendum, 2026-12-08, before the first E3 run:** decisions are taken at the daily close, so
+  24h/72h/168h lookbacks are exactly 1/3/7 daily klines; the taker-buy quote volume comes from the
+  same checksummed kline files. z = share over the lookback vs its previous 90 values (at least 60).
+  Fills use the daily engine's next-open rule (00:00 UTC), one hour earlier than the registered
+  01:00 fill. This deviation can only favour the hypothesis: if E3 fails here it fails; if it
+  passes, the 01:00 and 02:00 hourly-delay tests must run before any claim.
+- **Addendum 2, 2026-12-08 (Matt: run E3 exactly as registered; do not assume the outcome):**
+  `taker_flow_h1` = the same 6-point grid filled at the 01:00 UTC open of the day after the
+  decision (open of that hourly kline, Binance spot 1h archive, checksummed). It is registered as 6
+  more trials (78 -> 84); the 00:00 variant stays in the ledger and in the count. The pre-registered
+  failure criterion "edge disappears with one more hour of delay" is checked by re-running the
+  selected configuration with fills at 02:00 (a stress test, not a trial). An order whose fill hour
+  has no hourly bar fails and is retried at the next day's fill hour.
 
 ### E4 (H6). Solana new-token screen (PumpGrok's domain, tested properly)
 - **Rationale:** most new tokens go to zero; deterministic red flags (live mint or freeze
@@ -161,6 +206,28 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   coins of similar size.
 - **Grid (4):** F&G threshold {75, 80} x hold {7, 14 days}; trending is a measurement study.
 - **Failure criteria:** any gate; F&G result that depends on a revised index value.
+- **Addendum (H8), 2026-12-08, before any test:** strategy `fg_btc`: hold BTC; go to cash for
+  `hold` days once the Fear & Greed value has been above `threshold` on 3 consecutive days. Only
+  index values timestamped on or before the decision day are used. Fill at the next 00:00 UTC open
+  (engine rule). Grid (4): threshold {75, 80} x hold {7, 14}. Benchmark: BTC hold, exposure-matched;
+  random-timing null as E1. Rejection: any gate v2.1, or fewer than 5 distinct episodes. **Data
+  status:** alternative.me is not reachable from the build sandbox, so H8 is registered but not run;
+  it runs on the first approved research-loop run, which fetches the full history once and logs
+  any later revision. Trials are counted when first run.
+
+### H4. Listing supply as an avoid filter
+- **Rationale:** recently listed tokens carry unlocks and early-holder supply; buyers of the
+  equal-weight universe may be better off without them.
+- **Data:** Binance spot daily archive; listing age = days since the pair's first archive bar
+  (point-in-time). Pairs listed before the archive starts (2017-08) count as old.
+- **Signal:** `listing_ew` = `bench_ew_universe` (top-30 by ADV, at least 90 days of history,
+  weekly rebalance) minus pairs younger than `exclude_days`; their weight stays in cash.
+- **Fill timing:** next 00:00 UTC open, current cost model.
+- **Grid (2):** exclude_days {180, 365}. (Under 90 is impossible: the universe already requires
+  90 days of history.) Trials 84 -> 86.
+- **Benchmark:** EW universe, exposure-matched; random-drop null (drop the same number of pairs
+  at random each rebalance), reported.
+- **Rejection:** any gate v2.1; or the excluded set is under 20 distinct pairs over the OOS window.
 
 ## 5. What is not done yet, and why
 - No Phase 2 experiment has been run. E1-E3 need a retrospective fetch (next); E4-E7 need recorded data.

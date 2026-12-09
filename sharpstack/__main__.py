@@ -12,6 +12,8 @@
   python -m sharpstack capital-replay STRATEGY_ID --from YYYY-MM-DD   simulated capital rehearsal
   python -m sharpstack collect [--only a,b]              Phase 2 forward recorders (read-only)
   python -m sharpstack screen [--datasets DIR]           multi-venue opportunity screen
+  python -m sharpstack loop [--datasets DIR]             deterministic research loop: screen, due analyses, task queue
+  python -m sharpstack budget [--storage DIR]            Actions minutes/storage guard; prints full|essential|paused
 """
 
 from __future__ import annotations
@@ -48,6 +50,11 @@ def main(argv=None) -> int:
     co = sub.add_parser("collect")
     co.add_argument("--only", default=None, help="comma-separated collector names")
     co.add_argument("--expected-every-hours", type=float, default=2.0)
+    lo = sub.add_parser("loop")
+    lo.add_argument("--datasets", default=None)
+    bu = sub.add_parser("budget")
+    bu.add_argument("--storage", default=None)
+    bu.add_argument("--out", default=None)
     sc = sub.add_parser("screen")
     sc.add_argument("--datasets", default=None, help="path to a checkout of the datasets branch")
     for c in ("quality", "research", "paper-step", "dashboard", "verify"):
@@ -60,6 +67,17 @@ def main(argv=None) -> int:
     elif a.cmd == "note":
         from .ledger import Ledger
         print(Ledger(ROOT / "ledger" / f"{a.ledger}.jsonl").append("note", {"text": a.text}))
+    elif a.cmd == "loop":
+        from .loop import run as loop_run
+        r = loop_run(Path(a.datasets) if a.datasets else None)
+        for k, h, t in r["tasks"]:
+            print(f"{k:13} {h:34} {t}")
+    elif a.cmd == "budget":
+        from .budget import run as budget_run
+        r = budget_run(Path(a.out) if a.out else None, a.storage)
+        print(r["plan"]["mode"])
+        if r["plan"]["only"]:
+            print(",".join(r["plan"]["only"]))
     elif a.cmd == "screen":
         from .screen import run as screen_run
         s = screen_run(ROOT, Path(a.datasets) if a.datasets else None)
