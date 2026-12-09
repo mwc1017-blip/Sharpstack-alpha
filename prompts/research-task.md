@@ -42,9 +42,14 @@ collector has accumulated, then other genuinely distinct free data.
 2. Choose ONE hypothesis that is genuinely distinct from everything registered (priority:
    alternative market intelligence, Solana, on-chain), whose data is free and reachable now.
    If none is testable, say so and stop after the review.
-3. Pre-register it (commit 1).
+   The task decides its own priority from the loop's queue (`reports/research_queue.md`: analyses
+   due first, e.g. E4 once 90 days of Solana outcomes exist), then the research memory.
+3. Pre-register it (commit 1). The hypothesis entry needs `families` and `distinctness`
+   (`nearest_rejected`, and a justification of >= 150 chars naming the new information or mechanism).
+   `python3 scripts/check_novelty.py origin/main` must pass before any research run.
 4. Implement the signal with look-ahead tests; `python3 -m unittest discover -s tests` passes.
 5. Fetch data (checksummed), run `python3 -m sharpstack research`, then `python3 -m sharpstack
    verify`, plus the pre-registered secondary checks.
-6. Record the verdict in `research/hypotheses.json` (rejected stays rejected), commit (commit 2).
-7. Run `scripts/check_protected.py`, push the branch, open a PR, post the 8-section report.
+6. Record the verdict in `research/hypotheses.json` (rejected stays rejected); if rejected, run
+   `python3 scripts/check_novelty.py --record` to fingerprint the family; commit (commit 2).
+7. Run `scripts/check_protected.py` and `scripts/check_novelty.py` (paste any REVIEW lines into the PR), push the branch, open a PR, post the 8-section report.

@@ -14,6 +14,7 @@ PROTECTED_FILES = {
     "config/budget.json", "config/broker_paper.json", "sharpstack/paper.py", "sharpstack/operate.py",
     "sharpstack/stats.py", "sharpstack/costs.py", "CLAUDE.md", "scripts/check_protected.py",
     "scripts/research_task_preflight.py", "prompts/research-task.md", "tests/test_preflight.py",
+    "scripts/check_novelty.py", "tests/test_novelty.py",
 }
 
 
