@@ -14,6 +14,7 @@ commit), never changes a gate, and never produces a buy/sell call.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import random
 from pathlib import Path
@@ -88,8 +89,16 @@ def run(datasets: Path | None = None, now: dt.datetime | None = None, write: boo
         md += [f"| {i} | {k} | {h} | {t} |" for i, (k, h, t) in enumerate(tasks, 1)]
         (ROOT / "reports" / "research_queue.md").write_text("\n".join(md) + "\n\n" + to_markdown(s))
         (ROOT / "reports" / "research_loop.json").write_text(json.dumps(result, indent=1, default=str))
-        Ledger(ROOT / "ledger" / "research.jsonl").append("loop_run", {
+        led = Ledger(ROOT / "ledger" / "research.jsonl")
+        last = next((r for r in reversed(led.records()) if r["kind"] == "run_finished"), None)
+        rep = ROOT / "reports" / "research.json"
+        rep_sha = hashlib.sha256(rep.read_bytes()).hexdigest() if rep.exists() else None
+        led.append("loop_run", {
             "at": result["at"], "tasks": len(tasks),
+            # Binds this loop to the research run whose report it read (research_task_preflight.py).
+            "research_run_id": last["payload"]["run_id"] if last else None,
+            "research_finished_seq": last["seq"] if last else None,
+            "report_sha256": rep_sha,
             "next": tasks[0][:2] if tasks else None,
             "e4_stage": analyses.get("E4", {}).get("stage")})
     return result
