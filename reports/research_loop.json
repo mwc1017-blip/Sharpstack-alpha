@@ -1,5 +1,5 @@
 {
- "at": "2026-12-08T17:08:13+00:00",
+ "at": "2026-12-09T12:56:15+00:00",
  "tasks": [
   [
    "propose",
@@ -10,11 +10,6 @@
    "build_needed",
    "H11-etf-momentum-lowvol",
    "NEEDS_CLAUDE: no equity data source reachable from the sandbox yet"
-  ],
-  [
-   "build_needed",
-   "H4-listing-supply",
-   "NEEDS_CLAUDE: no pre-registered grid yet"
   ],
   [
    "build_needed",
@@ -42,5 +37,32 @@
    "0 of 90 days recorded (90 to first look)"
   ]
  ],
- "analyses": {}
+ "analyses": {
+  "E4": {
+   "days_recorded": 0,
+   "stage": "recording",
+   "horizons": {
+    "24": {
+     "below_reserve": 0,
+     "not_entered_cap": 0,
+     "entry_no_quote": 0,
+     "pending": 0,
+     "exit_backlog": 0,
+     "exit_no_route": 0,
+     "exit_ok": 0,
+     "n_closed": 0
+    },
+    "168": {
+     "below_reserve": 0,
+     "not_entered_cap": 0,
+     "entry_no_quote": 0,
+     "pending": 0,
+     "exit_backlog": 0,
+     "exit_no_route": 0,
+     "exit_ok": 0,
+     "n_closed": 0
+    }
+   }
+  }
+ }
 }

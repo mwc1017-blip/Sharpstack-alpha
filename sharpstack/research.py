@@ -205,7 +205,7 @@ def run(log=print, n_random=40) -> dict:
         htrades = [t for t in results[hpick.id].trades if t["closed"] and t["closed"] >= g["holdout_start"]]
         # selection null
         rand_pct = None
-        if fam in ("xs_mom", "xs_rev", "breakout", "taker_flow", "taker_flow_h1"):
+        if fam in ("xs_mom", "xs_rev", "breakout", "taker_flow", "taker_flow_h1", "funding_xs"):
             k = hpick.params.get("k", 10)
             rb = hpick.rebalance_every if fam != "breakout" else 7
             srs = []

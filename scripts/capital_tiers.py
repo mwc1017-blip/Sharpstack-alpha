@@ -27,8 +27,9 @@ from sharpstack.engine import Portfolio, RiskLimits  # noqa: E402
 from sharpstack.market import Panel  # noqa: E402
 from sharpstack.strategies import benchmarks, research_grid  # noqa: E402
 
-TIERS = [100, 250, 500, 1000, 5000, 10000]
+TIERS = [100, 250, 500, 1000, 2500, 5000, 10000]
 SCEN = {
+    "zero_cost": CostModel(cost_mult=0.0),   # gross reference: cost drag = CAGR(zero_cost) - CAGR(scenario)
     "internal": CostModel(),
     "alpaca_crypto": CostModel(fee_bps=25.0, min_order_usd=5.0),
     "retail_60": CostModel(fee_bps=60.0, min_order_usd=1.0),
@@ -45,6 +46,7 @@ def _init():
     _P = Panel.load()
     funding.attach(_P, funding.load())
     altdata.attach(_P, altdata.load_oi(), altdata.load_taker())
+    altdata.attach_hourly(_P, altdata.load_hourly())   # taker_flow_h1 fills at 01:00 (was missing)
 
 
 def _strats():
@@ -90,7 +92,22 @@ def main():
         rows = pool.map(job, jobs)
     Path("reports/capital").mkdir(parents=True, exist_ok=True)
     Path("reports/capital/tiers.json").write_text(json.dumps({"start": START, "rows": rows}, indent=1))
-    for r in rows:
+    # Viability summary: annual cost drag (CAGR points) by tier, and the smallest tier whose drag is
+    # within 1 point of the $10k drag with no order lost to a venue minimum.
+    by = {(r["strategy"], r["scenario"], r["tier"]): r for r in rows}
+    summary = []
+    for sid in ids:
+        for sc in SCEN:
+            if sc == "zero_cost":
+                continue
+            drag = {t: round(by[(sid, "zero_cost", t)]["cagr"] - by[(sid, sc, t)]["cagr"], 4) for t in TIERS}
+            ok = [t for t in TIERS if drag[t] <= drag[TIERS[-1]] + 0.01 and by[(sid, sc, t)]["orders_below_min"] == 0
+                  and by[(sid, sc, t)]["final"] > 0]
+            summary.append({"strategy": sid, "scenario": sc, "drag_by_tier": drag,
+                            "lost_orders_by_tier": {t: by[(sid, sc, t)]["orders_below_min"] for t in TIERS},
+                            "smallest_viable_tier": min(ok) if ok else None})
+    Path("reports/capital/tiers_summary.json").write_text(json.dumps(summary, indent=1))
+    for r in summary:
         print(json.dumps(r))
 
 

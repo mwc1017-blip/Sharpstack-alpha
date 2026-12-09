@@ -42,9 +42,9 @@ jobs:
           restore-keys: binance-raw-
       - name: Data (checksummed)
         if: steps.guard.outputs.mode == 'full'
-        run: python -m sharpstack fetch --workers 32
+        run: python -m sharpstack fetch --daily-from "$(date -u -d '-40 days' +%F)" --workers 32
         env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
-      - name: Funding, open interest, taker share
+      - name: Funding, open interest, taker share, hourly opens
         if: steps.guard.outputs.mode == 'full'
         run: |
           python - <<'PY'
@@ -58,6 +58,7 @@ jobs:
           funding.fetch(sorted(syms | {"BTCUSDT"}))
           altdata.fetch_oi("BTCUSDT")
           altdata.build_taker()
+          altdata.fetch_hourly_opens(sorted(syms))   # taker_flow_h1 fills at 01:00 UTC
           PY
         env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
       - name: Research (all registered trials)

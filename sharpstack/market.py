@@ -89,6 +89,7 @@ class Panel:
         self._ucache: dict = {}
         self.funding_z: dict[str, list] = {}  # set by funding.attach (E1); empty otherwise
         self.oi_feat: dict[str, list] = {}    # set by altdata.attach (E2)
+        self.funding_mean: dict[int, dict] = {}  # set by funding.attach (H12): L -> sym -> mean
         self.taker_z: dict[int, dict] = {}    # set by altdata.attach (E3): lookback_days -> sym -> z
         self.hourly_open: dict[str, dict] = {}  # sym -> date -> {hour: open px} (E3 registered fill)
         self._adv = self._compute_adv()
@@ -227,6 +228,11 @@ class View:
         """E1 funding-crowding z at close t (prints strictly before the close); None if unknown."""
         z = self._p.funding_z.get(sym)
         return z[self.t] if z is not None else None
+
+    def funding_mean(self, sym: str, L: int) -> float | None:
+        """H12: mean daily funding over the L days ending at close t; None if unknown."""
+        m = self._p.funding_mean.get(L, {}).get(sym)
+        return m[self.t] if m is not None else None
 
     def oi(self, sym: str) -> dict | None:
         """E2 open-interest features at close t; None if unknown."""

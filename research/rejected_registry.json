@@ -1,0 +1,241 @@
+{
+ "_note": "append-only; see scripts/check_novelty.py",
+ "families": {
+  "breakout": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "close",
+    "closes",
+    "ret"
+   ],
+   "hypothesis": "H0-price-trend-and-xs",
+   "mechanism_sha256": "90e6ac0151c5086525f1714ffb105ae2f9d270b9920e700a789406ccf1830f7f",
+   "params": [
+    "{\"entry\": 20, \"exit\": 10, \"stop\": 0.0}",
+    "{\"entry\": 20, \"exit\": 10, \"stop\": 0.15}",
+    "{\"entry\": 20, \"exit\": 20, \"stop\": 0.0}",
+    "{\"entry\": 20, \"exit\": 20, \"stop\": 0.15}",
+    "{\"entry\": 55, \"exit\": 10, \"stop\": 0.0}",
+    "{\"entry\": 55, \"exit\": 10, \"stop\": 0.15}",
+    "{\"entry\": 55, \"exit\": 20, \"stop\": 0.0}",
+    "{\"entry\": 55, \"exit\": 20, \"stop\": 0.15}"
+   ]
+  },
+  "funding_btc": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "funding_z"
+   ],
+   "hypothesis": "H1-funding-crowding",
+   "mechanism_sha256": "1e20aaab6781862038e9b11f216d3deba5ea845103c5bf8da2afa295906a0f82",
+   "params": [
+    "{\"z\": 1.0}",
+    "{\"z\": 1.5}",
+    "{\"z\": 2.0}"
+   ]
+  },
+  "funding_ew": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "funding_z"
+   ],
+   "hypothesis": "H1-funding-crowding",
+   "mechanism_sha256": "7be107cb3916b490273d1b551451613722b8c2e0b59d5c1ade2ac355baedb147",
+   "params": [
+    "{\"z\": 1.0}",
+    "{\"z\": 1.5}",
+    "{\"z\": 2.0}"
+   ]
+  },
+  "funding_xs": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 7
+   },
+   "data_methods": [
+    "funding_mean"
+   ],
+   "hypothesis": "H12-xs-funding-positioning",
+   "mechanism_sha256": "20be67a66099bed64da76e0a0d7fd539a85e2a1e488425b7f42eab3ddd678306",
+   "params": [
+    "{\"k\": 10, \"lookback_d\": 30}",
+    "{\"k\": 10, \"lookback_d\": 7}",
+    "{\"k\": 5, \"lookback_d\": 30}",
+    "{\"k\": 5, \"lookback_d\": 7}"
+   ]
+  },
+  "listing_ew": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 7
+   },
+   "data_methods": [
+    "listed_days"
+   ],
+   "hypothesis": "H4-listing-supply",
+   "mechanism_sha256": "3fcbe75847a96886f055e4c581281fd38e2cc2cd24747acc1baf133f01ef2248",
+   "params": [
+    "{\"exclude_days\": 180}",
+    "{\"exclude_days\": 365}"
+   ]
+  },
+  "oi_btc": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "oi"
+   ],
+   "hypothesis": "H2-oi-positioning",
+   "mechanism_sha256": "68034715a4c1fe35aca170b876d47cc3775e8866a971bc8220d062f413e6bdb9",
+   "params": [
+    "{\"hold\": 14, \"p\": 0.95}",
+    "{\"hold\": 14, \"p\": 0.9}",
+    "{\"hold\": 3, \"p\": 0.95}",
+    "{\"hold\": 3, \"p\": 0.9}",
+    "{\"hold\": 7, \"p\": 0.95}",
+    "{\"hold\": 7, \"p\": 0.9}"
+   ]
+  },
+  "taker_flow": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "taker_z"
+   ],
+   "hypothesis": "H3-taker-flow",
+   "mechanism_sha256": "ff7caeb429200ec7e4527d65ed1aa2847eb518258378a0bac94fd79538c09825",
+   "params": [
+    "{\"k\": 10, \"lookback_d\": 1}",
+    "{\"k\": 10, \"lookback_d\": 3}",
+    "{\"k\": 10, \"lookback_d\": 7}",
+    "{\"k\": 5, \"lookback_d\": 1}",
+    "{\"k\": 5, \"lookback_d\": 3}",
+    "{\"k\": 5, \"lookback_d\": 7}"
+   ]
+  },
+  "taker_flow_h1": {
+   "attrs": {
+    "fill_hour": 1,
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "taker_z"
+   ],
+   "hypothesis": "H3-taker-flow",
+   "mechanism_sha256": "f53eea3984ece928a08e0f893aa394e363db2b15a6c282e281634d8255e8c4b8",
+   "params": [
+    "{\"k\": 10, \"lookback_d\": 1}",
+    "{\"k\": 10, \"lookback_d\": 3}",
+    "{\"k\": 10, \"lookback_d\": 7}",
+    "{\"k\": 5, \"lookback_d\": 1}",
+    "{\"k\": 5, \"lookback_d\": 3}",
+    "{\"k\": 5, \"lookback_d\": 7}"
+   ]
+  },
+  "tsmom_btc": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "closes"
+   ],
+   "hypothesis": "H0-price-trend-and-xs",
+   "mechanism_sha256": "9886ebb416b0164f0cd37b42a3d1000aeff8fb07acc17adf8d3fd6b201d0f075",
+   "params": [
+    "{\"sma\": 100}",
+    "{\"sma\": 200}",
+    "{\"sma\": 20}",
+    "{\"sma\": 50}"
+   ]
+  },
+  "xs_mom": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "ret"
+   ],
+   "hypothesis": "H0-price-trend-and-xs",
+   "mechanism_sha256": "943bcdfe13664b04d8ed21a00aa5c4f726cd00b6c7d9735c322f45b482ef8c07",
+   "params": [
+    "{\"k\": 10, \"lookback\": 14, \"trend_filter\": false}",
+    "{\"k\": 10, \"lookback\": 14, \"trend_filter\": true}",
+    "{\"k\": 10, \"lookback\": 28, \"trend_filter\": false}",
+    "{\"k\": 10, \"lookback\": 28, \"trend_filter\": true}",
+    "{\"k\": 10, \"lookback\": 56, \"trend_filter\": false}",
+    "{\"k\": 10, \"lookback\": 56, \"trend_filter\": true}",
+    "{\"k\": 10, \"lookback\": 7, \"trend_filter\": false}",
+    "{\"k\": 10, \"lookback\": 7, \"trend_filter\": true}",
+    "{\"k\": 10, \"lookback\": 90, \"trend_filter\": false}",
+    "{\"k\": 10, \"lookback\": 90, \"trend_filter\": true}",
+    "{\"k\": 3, \"lookback\": 14, \"trend_filter\": false}",
+    "{\"k\": 3, \"lookback\": 14, \"trend_filter\": true}",
+    "{\"k\": 3, \"lookback\": 28, \"trend_filter\": false}",
+    "{\"k\": 3, \"lookback\": 28, \"trend_filter\": true}",
+    "{\"k\": 3, \"lookback\": 56, \"trend_filter\": false}",
+    "{\"k\": 3, \"lookback\": 56, \"trend_filter\": true}",
+    "{\"k\": 3, \"lookback\": 7, \"trend_filter\": false}",
+    "{\"k\": 3, \"lookback\": 7, \"trend_filter\": true}",
+    "{\"k\": 3, \"lookback\": 90, \"trend_filter\": false}",
+    "{\"k\": 3, \"lookback\": 90, \"trend_filter\": true}",
+    "{\"k\": 5, \"lookback\": 14, \"trend_filter\": false}",
+    "{\"k\": 5, \"lookback\": 14, \"trend_filter\": true}",
+    "{\"k\": 5, \"lookback\": 28, \"trend_filter\": false}",
+    "{\"k\": 5, \"lookback\": 28, \"trend_filter\": true}",
+    "{\"k\": 5, \"lookback\": 56, \"trend_filter\": false}",
+    "{\"k\": 5, \"lookback\": 56, \"trend_filter\": true}",
+    "{\"k\": 5, \"lookback\": 7, \"trend_filter\": false}",
+    "{\"k\": 5, \"lookback\": 7, \"trend_filter\": true}",
+    "{\"k\": 5, \"lookback\": 90, \"trend_filter\": false}",
+    "{\"k\": 5, \"lookback\": 90, \"trend_filter\": true}"
+   ]
+  },
+  "xs_rev": {
+   "attrs": {
+    "kind": "strategy",
+    "rebalance_every": 1
+   },
+   "data_methods": [
+    "ret"
+   ],
+   "hypothesis": "H0-price-trend-and-xs",
+   "mechanism_sha256": "f750104986640e137cd8cd173beca28adcf5d99390c833aa57631c7714e04a43",
+   "params": [
+    "{\"k\": 10, \"lookback\": 1, \"rebalance\": 3}",
+    "{\"k\": 10, \"lookback\": 1, \"rebalance\": 7}",
+    "{\"k\": 10, \"lookback\": 3, \"rebalance\": 3}",
+    "{\"k\": 10, \"lookback\": 3, \"rebalance\": 7}",
+    "{\"k\": 10, \"lookback\": 7, \"rebalance\": 3}",
+    "{\"k\": 10, \"lookback\": 7, \"rebalance\": 7}",
+    "{\"k\": 3, \"lookback\": 1, \"rebalance\": 3}",
+    "{\"k\": 3, \"lookback\": 1, \"rebalance\": 7}",
+    "{\"k\": 3, \"lookback\": 3, \"rebalance\": 3}",
+    "{\"k\": 3, \"lookback\": 3, \"rebalance\": 7}",
+    "{\"k\": 3, \"lookback\": 7, \"rebalance\": 3}",
+    "{\"k\": 3, \"lookback\": 7, \"rebalance\": 7}",
+    "{\"k\": 5, \"lookback\": 1, \"rebalance\": 3}",
+    "{\"k\": 5, \"lookback\": 1, \"rebalance\": 7}",
+    "{\"k\": 5, \"lookback\": 3, \"rebalance\": 3}",
+    "{\"k\": 5, \"lookback\": 3, \"rebalance\": 7}",
+    "{\"k\": 5, \"lookback\": 7, \"rebalance\": 3}",
+    "{\"k\": 5, \"lookback\": 7, \"rebalance\": 7}"
+   ]
+  }
+ }
+}

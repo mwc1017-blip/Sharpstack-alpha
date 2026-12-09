@@ -35,9 +35,14 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(r["tasks"][0][0], "analysis_due")
         self.assertTrue(any("NEEDS_CLAUDE" in t[2] for t in r["tasks"]))
 
-    def test_proposes_when_nothing_testable(self):
+    def test_proposes_only_when_nothing_testable(self):
         r = run(Path("/nonexistent"), write=False)
-        self.assertEqual(r["tasks"][0][0], "propose")
+        kinds = [t[0] for t in r["tasks"]]
+        if "testable_now" in kinds:
+            self.assertNotIn("propose", kinds)
+            self.assertEqual(kinds[0], "testable_now")
+        else:
+            self.assertEqual(kinds[0], "propose")
 
 
 if __name__ == "__main__":

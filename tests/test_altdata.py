@@ -52,3 +52,15 @@ class AltDataTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FundingMeanTest(unittest.TestCase):
+    def test_rolling_mean_no_lookahead_and_complete_windows(self):
+        from sharpstack.funding import rolling_mean
+        dates = [f"d{i:03d}" for i in range(60)]
+        daily = {d: float(i) for i, d in enumerate(dates) if i != 20}
+        m = rolling_mean(dates, daily, 7)
+        self.assertIsNone(m[5])
+        self.assertAlmostEqual(m[6], 3.0)
+        self.assertTrue(all(m[i] is None for i in range(20, 27)))   # window containing the gap
+        self.assertEqual(rolling_mean(dates[:40], daily, 7), m[:40])  # future data never changes past values

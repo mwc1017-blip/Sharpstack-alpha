@@ -235,3 +235,18 @@ whole grid; adding to it adds trials to the cumulative count. Grids are register
   manual run on Actions is the real test; failures are recorded per call, not fatal.
 - The cadence (and whether to host collection in a public data repo instead) is Matt's decision;
   the workflow ships manual-only.
+
+### H12. Cross-sectional funding positioning (crowded shorts) — research-task demonstration
+- **Registered 2026-12-08, before any run, by the research task (prompts/research-task.md).**
+- **Rationale:** perpetuals whose funding is most negative have crowded leveraged shorts paying
+  longs to stay short; forced covering should pay a premium to spot holders. Distinct from E1, which
+  filtered each asset on its own funding history; here assets are ranked against each other.
+- **Data:** Binance USD-M fundingRate archive already fetched for E1 (237 perps, checksummed).
+- **Signal:** at the close of day t, m_L = mean of daily funding over days t-L+1..t (prints strictly
+  before the close; all L days required). Hold the k universe members with the LOWEST m_L, 1/k each;
+  rebalance every 7 days. Universe members without a perp or without L days are not eligible.
+- **Fill timing:** next 00:00 UTC open, current cost model.
+- **Grid (4):** k {5, 10} x L {7, 30} days. Cumulative trials 86 -> 90.
+- **Benchmark:** EW universe, exposure-matched; random-k selection null (same k, same rebalance).
+- **Rejection:** any gate v2.1 (including random-k percentile < 0.95, 2x cost stress, holdout).
+
