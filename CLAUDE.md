@@ -4,6 +4,7 @@ Quantitative market research and simulated trading. It never touches real money.
 
 ## Hard rules
 1. Simulation only. No wallets, private keys, exchange API keys, live orders, leverage, paid APIs, or sign-ups. No code path may place a real order; do not add one.
+   Exception (Matt, 2026-12-08): the Alpaca PAPER adapter (`sharpstack/capital/alpaca.py`) may use a paper key, read at run time from the runner's keychain or environment, never stored in the repo, logged, or seen by an agent. Its host is the paper host, hard-coded. Live hosts stay forbidden (tests/test_safety.py), and so does any transfer, wallet or bank endpoint.
 2. $0 incremental spend unless Matt approves it in writing in the project thread.
 3. Never fabricate data. Every number in a report comes from a script run on checksummed data. Unit tests may use synthetic data; reports never do.
 4. Ledgers in `ledger/` are append-only and hash-chained. Never edit or delete lines. `python -m sharpstack verify` must pass.

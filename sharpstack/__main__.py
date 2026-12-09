@@ -7,6 +7,8 @@
   python -m sharpstack paper-step                        advance paper trading to newest bar
   python -m sharpstack dashboard                         write reports/dashboard.html
   python -m sharpstack verify                            ledger chains + data checksums
+  python -m sharpstack broker-paper-init --approval FILE  record the paper account's starting balance (Matt)
+  python -m sharpstack broker-paper-step                 one Alpaca PAPER lifecycle run
   python -m sharpstack capital-replay STRATEGY_ID --from YYYY-MM-DD   simulated capital rehearsal
 """
 
@@ -33,6 +35,9 @@ def main(argv=None) -> int:
     n.add_argument("text")
     pi = sub.add_parser("paper-init")
     pi.add_argument("--supersede", default=None, help="reason; only allowed before the first decision")
+    bi = sub.add_parser("broker-paper-init")
+    bi.add_argument("--approval", required=True, help="approvals/capital/<file>.json of type deposit")
+    sub.add_parser("broker-paper-step")
     cr = sub.add_parser("capital-replay")
     cr.add_argument("strategy")
     cr.add_argument("--from", dest="start", default="2025-12-01")
@@ -67,6 +72,15 @@ def main(argv=None) -> int:
         print(build())
     elif a.cmd == "verify":
         return verify_all()
+    elif a.cmd == "broker-paper-init":
+        print(json.dumps(broker_paper_init(Path(a.approval)), indent=1))
+    elif a.cmd == "broker-paper-step":
+        from .capital.alpaca import AlpacaPaperBroker, PaperCredentials
+        from .market import Panel
+        from . import operate
+        conf = json.loads(operate.CONF.read_text())
+        broker = AlpacaPaperBroker(PaperCredentials.load(), conf["alpaca_symbols"])
+        print(json.dumps(operate.step(broker, Panel.load(), conf=conf), indent=1, default=str))
     elif a.cmd == "capital-replay":
         from .capital.replay import run as replay
         out = Path(a.out) if a.out else ROOT / "reports" / "capital" / ("replay_" + re.sub(r"[^A-Za-z0-9]+", "_", a.strategy).strip("_")[:60])
@@ -74,11 +88,34 @@ def main(argv=None) -> int:
     return 0
 
 
+def broker_paper_init(approval_path: Path) -> dict:
+    """Matt's one-time step: record the paper account's starting balance as a manual deposit.
+    Refuses unless the broker shows exactly that cash and no positions."""
+    import datetime as dt
+    from .capital.account import CapitalAccount
+    from .capital.alpaca import AlpacaPaperBroker, PaperCredentials
+    from .capital.limits import load_approved
+    from . import operate
+    conf = json.loads(operate.CONF.read_text())
+    appr = json.loads(approval_path.read_text())
+    lim, lim_appr = load_approved(operate.LIMITS)
+    broker = AlpacaPaperBroker(PaperCredentials.load(), conf["alpaca_symbols"])
+    if broker.positions() or abs(broker.cash() - float(appr.get("amount", -1))) > 0.01:
+        raise SystemExit("paper account must have no positions and cash equal to the approved amount")
+    acct = CapitalAccount(lim, broker, operate.LEDGER, operate.STATE, approval=lim_appr)
+    if acct.net_contributions:
+        raise SystemExit("already initialised")
+    acct.deposit(float(appr["amount"]), dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), appr)
+    return {"deposit": appr["amount"], "ledger": str(operate.LEDGER)}
+
+
 def verify_all() -> int:
     import hashlib
     from .ledger import verify
     ok = True
-    for name in ("research", "paper"):
+    for name in ("research", "paper", "broker_paper"):
+        if name == "broker_paper" and not (ROOT / "ledger" / "broker_paper.jsonl").exists():
+            continue
         r = verify(ROOT / "ledger" / f"{name}.jsonl")
         print(f"ledger/{name}.jsonl: {r}")
         ok &= r["ok"]

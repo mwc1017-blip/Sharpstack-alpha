@@ -47,6 +47,7 @@ class Broker:
     def positions(self) -> dict[str, float]: ...
     def submit(self, order: Order, price: float, cost_bps: float, ts: str) -> Fill | None: ...
     def fills(self) -> list[Fill]: ...
+    def open_orders(self) -> list: ...
 
 
 @dataclass
@@ -70,6 +71,9 @@ class SimBroker(Broker):
 
     def fills(self) -> list[Fill]:
         return list(self._fills)
+
+    def open_orders(self) -> list:
+        return []                               # the simulator fills or rejects immediately
 
     def deposit(self, amount: float) -> None:
         """Manual funding, as Matt would do at a real broker. Never called by strategy code."""

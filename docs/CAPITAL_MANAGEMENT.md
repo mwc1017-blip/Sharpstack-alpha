@@ -90,7 +90,7 @@ model, holdout period 2025-12-01 to 2026-12-03:
 |---|---|---|---|---|---|
 | tsmom_btc(sma=50) | $1,072.81 | +$72.81 | $0 | 27 | none |
 | breakout(entry=55,exit=10,stop=0.15) | $1,084.82 | +$84.82 | $0 | 191 | none |
-| xs_mom(k=5,lookback=14,trend_filter=True) | $1,147.31 | +$411.49 | -$264.18 | 345 | **max drawdown, 2026-11-01**; no trading after |
+| xs_mom(k=5,lookback=14,trend_filter=True) | $1,159.84 | +$424.02 | -$264.18 | 347 | **max drawdown, 2026-11-01**; no trading after |
 | bench_btc_hold (capped at 50%) | $811.48 | -$34.88 | -$153.65 | 30 | none |
 
 Every step reconciled (0 breaks). These strategies failed the research gates; the replay only

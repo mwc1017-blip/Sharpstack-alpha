@@ -18,7 +18,16 @@ FORBIDDEN_CODE = {
     r"solders|solana\.|web3|eth_account|ccxt|alpaca_trade_api|alpaca\.trading": "trading/wallet SDKs",
     r"method=[\"'](POST|PUT|DELETE)|requests\.(post|put|delete)|data=": "network writes",
 }
-ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com"}
+ALLOWED_HOSTS = {"data.binance.vision", "s3-ap-northeast-1.amazonaws.com",
+                 # Alpaca PAPER trading host and its market-data host (Matt, 2026-12-08). The live
+                 # trading host is never allowed; see test_no_live_broker_host.
+                 "paper-api.alpaca.markets", "data.alpaca.markets"}
+# (file, matched text) pairs allowed despite FORBIDDEN_CODE, each for a stated reason.
+EXEMPT = {
+    # Alpaca paper adapter: the two auth header names and the JSON body of a paper order.
+    ("sharpstack/capital/alpaca.py", "API-KEY"), ("sharpstack/capital/alpaca.py", "SECRET"),
+    ("sharpstack/capital/alpaca.py", "data="),
+}
 SECRET_PATTERNS = [
     r"AKIA[0-9A-Z]{16}", r"ghp_[A-Za-z0-9]{36}", r"github_pat_[A-Za-z0-9_]{40,}", r"sk-[A-Za-z0-9]{20,}",
     r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", r"xox[baprs]-[A-Za-z0-9-]{10,}",
@@ -35,9 +44,17 @@ class TestNoLiveTrading(unittest.TestCase):
             text = p.read_text()
             for pat, what in FORBIDDEN_CODE.items():
                 for m in re.finditer(pat, text, re.IGNORECASE):
+                    if (p.relative_to(ROOT).as_posix(), m.group(0)) in EXEMPT:
+                        continue
                     line = text[: m.start()].count("\n") + 1
                     hits.append(f"{p.relative_to(ROOT)}:{line} {what}: {m.group(0)!r}")
         self.assertEqual(hits, [])
+
+    def test_no_live_broker_host(self):
+        for p in CODE:
+            text = p.read_text()
+            self.assertIsNone(re.search(r"(?<!paper-)api\.alpaca\.markets", text), p)
+            self.assertNotIn("api.coinbase.com/api/v3/brokerage/orders", text, p)
 
     def test_only_known_data_hosts(self):
         hosts = set()
@@ -59,8 +76,15 @@ class TestNoLiveTrading(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_workflows_use_no_secrets(self):
+        """Only broker-paper.yml may reference secrets, only the two Alpaca PAPER key names, and only
+        through a GitHub Environment (which Matt restricts to main)."""
         for wf in (ROOT / ".github" / "workflows").glob("*.yml"):
             text = wf.read_text()
+            if wf.name == "broker-paper.yml":
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", text)), {"APCA_PAPER_KEY_ID", "APCA_PAPER_SECRET_KEY"})
+                self.assertIn("environment: alpaca-paper", text)
+                self.assertNotRegex(text, r"(?<!paper-)api\.alpaca\.markets")
+                continue
             self.assertNotIn("secrets.", text, wf.name)
             self.assertNotRegex(text, r"permissions:[\s\S]*(id-token|packages|deployments):\s*write", wf.name)
 

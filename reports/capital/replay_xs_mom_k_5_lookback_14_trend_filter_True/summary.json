@@ -3,24 +3,24 @@
  "from": "2025-12-01",
  "to": "2026-12-03",
  "deposit": 1000.0,
- "final_equity": 1147.31,
- "realized": 411.49,
+ "final_equity": 1159.84,
+ "realized": 424.02,
  "unrealized": -264.18,
- "fills": 345,
+ "fills": 347,
  "halted": {
   "reason": "max_drawdown",
   "ts": "2026-11-01T23:59:59Z",
   "detail": {
-   "drawdown": 0.2529,
-   "equity": 1405.06
+   "drawdown": 0.2513,
+   "equity": 1417.59
   },
-  "seq": 1379
+  "seq": 1380
  },
  "reconciliation_breaks": 0,
  "tax": {
-  "closed_lots": 212,
+  "closed_lots": 213,
   "realized_by_term": {
-   "short": 411.49,
+   "short": 424.02,
    "long": 0
   }
  }
