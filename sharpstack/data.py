@@ -137,6 +137,13 @@ def _add_day(d: str) -> str:
     return (datetime.date.fromisoformat(d) + datetime.timedelta(days=1)).isoformat()
 
 
+def _month_back(day: str, n: int) -> str:
+    y, m = int(day[:4]), int(day[5:7]) - n
+    while m < 1:
+        y, m = y - 1, m + 12
+    return f"{y:04d}-{m:02d}-01"
+
+
 def _next_month_start(ym: str) -> str:
     y, m = int(ym[:4]), int(ym[5:7])
     y, m = (y + 1, 1) if m == 12 else (y, m + 1)
@@ -164,17 +171,17 @@ def fetch(symbols: list[str] | None = None, workers: int = 24, daily_from: str |
     def _keys_for(sym: str) -> list[str]:
         _, ks = _list(PREFIX.format(period="monthly", sym=sym), delimiter=False)
         ks = [k for k in ks if k.endswith(".zip")]
-        if daily_from and ks and max(k[-11:-4] for k in ks) >= daily_from[:7] or (
-            daily_from and ks and _next_month_start(max(k[-11:-4] for k in ks)) >= daily_from[:7] + "-01"
-        ):
-            # Daily files after the last monthly archive: constructed keys, a 404 just means
-            # the day is not published yet (or the symbol is delisted) and is recorded as such.
+        if daily_from and ks:
+            # Daily files after the last published monthly archive, for symbols still trading
+            # recently. Keys are constructed; a 404 means not published (or delisted) and is
+            # recorded in the manifest as such.
             last_month = max(k[-11:-4] for k in ks)
-            d = max(daily_from, _next_month_start(last_month))
-            today = time.strftime("%Y-%m-%d", time.gmtime())
-            while d < today:
-                ks.append(PREFIX.format(period="daily", sym=sym) + f"{sym}-1d-{d}.zip")
-                d = _add_day(d)
+            d = _next_month_start(last_month)
+            if d >= _month_back(daily_from, 2):
+                today = time.strftime("%Y-%m-%d", time.gmtime())
+                while d < today:
+                    ks.append(PREFIX.format(period="daily", sym=sym) + f"{sym}-1d-{d}.zip")
+                    d = _add_day(d)
         return ks
 
     with ThreadPoolExecutor(workers) as ex:
@@ -234,3 +241,28 @@ def load_bars(bars_dir: Path | None = None) -> dict[str, list[dict]]:
                 rows.append({k: (r[k] if k == "date" else float(r[k])) for k in FIELDS})
         out[p.stem] = rows
     return out
+
+
+def fetch_hourly(sym: str, day: str) -> list[dict] | None:
+    """1h klines for one UTC day from the archive, checksum-verified and cached under data/raw.
+
+    Returns rows {"hour_utc": "YYYY-MM-DDTHH:00Z", open, high, low, close, quote_volume, trades},
+    or None if the day is not published yet (HTTP 404) or failed verification.
+    """
+    key = f"data/spot/daily/klines/{sym}/1h/{sym}-1h-{day}.zip"
+    _, blob, status = _fetch_verified(key)
+    if blob is None:
+        return None
+    rows = []
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        for name in z.namelist():
+            for rec in csv.reader(io.TextIOWrapper(z.open(name))):
+                if not rec or not rec[0].strip().isdigit():
+                    continue
+                ts = int(rec[0])
+                if ts > 10**14:
+                    ts //= 1000
+                rows.append({"hour_utc": time.strftime("%Y-%m-%dT%H:00Z", time.gmtime(ts / 1000)),
+                             "open": float(rec[1]), "high": float(rec[2]), "low": float(rec[3]),
+                             "close": float(rec[4]), "quote_volume": float(rec[7]), "trades": int(rec[8])})
+    return rows

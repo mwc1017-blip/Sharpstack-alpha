@@ -47,12 +47,22 @@ def check_bar(row: dict, prev_close: float | None) -> tuple[bool, str | None]:
 class Panel:
     """All symbols aligned on one calendar of UTC dates."""
 
-    def __init__(self, raw: dict[str, list[dict]], start: str | None = None,
+    def __init__(self, raw: dict[str, list[dict]],
                  adv_window: int = 30, min_history: int = 90):
         dates = sorted({r["date"] for rows in raw.values() for r in rows})
-        if start:
-            # keep enough history before `start` for indicators
-            pass
+        # Binance publishes each day's files over ~1-2 hours after 00:00 UTC. A trailing day
+        # with markedly fewer symbols than the day before is incomplete: drop it, or symbols
+        # not yet published would look delisted.
+        cover: dict[str, int] = {}
+        for rows in raw.values():
+            for r in rows:
+                cover[r["date"]] = cover.get(r["date"], 0) + 1
+        self.dropped_incomplete: list[str] = []
+        while len(dates) > 1 and cover[dates[-1]] < 0.95 * cover[dates[-2]]:
+            self.dropped_incomplete.append(dates.pop())
+        keep = set(dates)
+        raw = {s: [r for r in rows if r["date"] in keep] for s, rows in raw.items()}
+        raw = {s: rows for s, rows in raw.items() if rows}
         self.dates: list[str] = dates
         self.index = {d: i for i, d in enumerate(dates)}
         self.symbols: list[str] = sorted(raw)
@@ -76,6 +86,7 @@ class Panel:
             self.first[sym], self.last[sym] = idx[0], idx[-1]
         self.adv_window = adv_window
         self.min_history = min_history
+        self._ucache: dict = {}
         self._adv = self._compute_adv()
         self._vol = self._compute_vol()
 
@@ -130,6 +141,9 @@ class Panel:
 
     def universe(self, i: int, top_n: int = 30, min_adv: float = 5e6) -> list[str]:
         """Point-in-time liquid universe at close of day i. Uses only bars <= i."""
+        key = (i, top_n, min_adv)
+        if key in self._ucache:
+            return list(self._ucache[key])
         cands = []
         for sym in self.symbols:
             b = self.bar(sym, i)
@@ -139,7 +153,8 @@ class Panel:
             if a >= min_adv:
                 cands.append((a, sym))
         cands.sort(reverse=True)
-        return [s for _, s in cands[:top_n]]
+        self._ucache[key] = tuple(s for _, s in cands[:top_n])
+        return list(self._ucache[key])
 
     def data_gate(self, i: int, universe: list[str]) -> tuple[bool, str | None]:
         """Market-wide gate: refuse to trade on a day with broken reference data."""

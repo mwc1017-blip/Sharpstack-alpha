@@ -1,0 +1,440 @@
+{
+ "panel": {
+  "first": "2017-08-17",
+  "last": "2026-12-04",
+  "symbols": 698,
+  "dropped_incomplete_trailing_days": [
+   "2026-12-05"
+  ],
+  "bar_quality_failures": {
+   "zero_volume": 3,
+   "suspect_jump": 26
+  }
+ },
+ "calendar_gaps": [],
+ "symbols_with_internal_missing_days": {
+  "count": 15,
+  "total_missing_days": 652,
+  "worst": [
+   [
+    "FTTUSDT",
+    310
+   ],
+   [
+    "CVCUSDT",
+    153
+   ],
+   [
+    "VENUSDT",
+    87
+   ],
+   [
+    "KEYUSDT",
+    27
+   ],
+   [
+    "NBTUSDT",
+    19
+   ],
+   [
+    "LUNAUSDT",
+    17
+   ],
+   [
+    "VIDTUSDT",
+    8
+   ],
+   [
+    "STRAXUSDT",
+    7
+   ],
+   [
+    "BNXUSDT",
+    5
+   ],
+   [
+    "BCCUSDT",
+    4
+   ]
+  ]
+ },
+ "delisted": {
+  "count": 196,
+  "by_year": {
+   "2026": 53,
+   "2025": 51,
+   "2024": 40,
+   "2023": 15,
+   "2022": 24,
+   "2018": 2,
+   "2019": 2,
+   "2021": 3,
+   "2020": 6
+  }
+ },
+ "delisted_that_were_ever_in_universe": {
+  "count": 56,
+  "items": [
+   {
+    "symbol": "AGIXUSDT",
+    "last_bar": "2024-07-01",
+    "ret_last_30d": -0.3113154648424359,
+    "adv_at_end_usd": 16821653
+   },
+   {
+    "symbol": "AKROUSDT",
+    "last_bar": "2024-12-25",
+    "ret_last_30d": -0.7743790248390064,
+    "adv_at_end_usd": 4589575
+   },
+   {
+    "symbol": "ALPHAUSDT",
+    "last_bar": "2025-07-04",
+    "ret_last_30d": -0.6135458167330677,
+    "adv_at_end_usd": 1204494
+   },
+   {
+    "symbol": "ANCUSDT",
+    "last_bar": "2022-12-27",
+    "ret_last_30d": -0.39992382403351734,
+    "adv_at_end_usd": 1829288
+   },
+   {
+    "symbol": "BAKEUSDT",
+    "last_bar": "2025-09-17",
+    "ret_last_30d": -0.3746987951807229,
+    "adv_at_end_usd": 2710093
+   },
+   {
+    "symbol": "BCCUSDT",
+    "last_bar": "2018-11-20",
+    "ret_last_30d": -0.015166480103597446,
+    "adv_at_end_usd": 10853231
+   },
+   {
+    "symbol": "BCHABCUSDT",
+    "last_bar": "2019-11-28",
+    "ret_last_30d": -0.23910939012584698,
+    "adv_at_end_usd": 26344158
+   },
+   {
+    "symbol": "BLZUSDT",
+    "last_bar": "2024-12-25",
+    "ret_last_30d": -0.5695266272189349,
+    "adv_at_end_usd": 3876611
+   },
+   {
+    "symbol": "BNXUSDT",
+    "last_bar": "2025-03-18",
+    "ret_last_30d": 0.898263555981677,
+    "adv_at_end_usd": 44061006
+   },
+   {
+    "symbol": "BONDUSDT",
+    "last_bar": "2024-07-22",
+    "ret_last_30d": 0.052322738386308076,
+    "adv_at_end_usd": 7962031
+   },
+   {
+    "symbol": "BTTUSDT",
+    "last_bar": "2022-01-17",
+    "ret_last_30d": 0.03503540812523287,
+    "adv_at_end_usd": 26321153
+   },
+   {
+    "symbol": "BURGERUSDT",
+    "last_bar": "2025-03-28",
+    "ret_last_30d": -0.9410353102502571,
+    "adv_at_end_usd": 5450002
+   },
+   {
+    "symbol": "DARUSDT",
+    "last_bar": "2025-01-06",
+    "ret_last_30d": -0.07708333333333328,
+    "adv_at_end_usd": 4382609
+   },
+   {
+    "symbol": "DENTUSDT",
+    "last_bar": "2026-04-28",
+    "ret_last_30d": -0.7978723404255319,
+    "adv_at_end_usd": 651307
+   },
+   {
+    "symbol": "EOSUSDT",
+    "last_bar": "2025-05-26",
+    "ret_last_30d": 0.14455532726739073,
+    "adv_at_end_usd": 21302645
+   },
+   {
+    "symbol": "ERDUSDT",
+    "last_bar": "2020-08-31",
+    "ret_last_30d": -0.05657668006892602,
+    "adv_at_end_usd": 7024467
+   },
+   {
+    "symbol": "FLMUSDT",
+    "last_bar": "2025-11-12",
+    "ret_last_30d": -0.2577777777777778,
+    "adv_at_end_usd": 1134014
+   },
+   {
+    "symbol": "FRONTUSDT",
+    "last_bar": "2024-08-27",
+    "ret_last_30d": 0.05389221556886237,
+    "adv_at_end_usd": 1777064
+   },
+   {
+    "symbol": "FTMUSDT",
+    "last_bar": "2025-01-13",
+    "ret_last_30d": -0.42920101199706195,
+    "adv_at_end_usd": 65124514
+   },
+   {
+    "symbol": "FUNUSDT",
+    "last_bar": "2026-04-23",
+    "ret_last_30d": -0.7485294117647059,
+    "adv_at_end_usd": 896194
+   },
+   {
+    "symbol": "HIFIUSDT",
+    "last_bar": "2025-09-17",
+    "ret_last_30d": 0.3539445628997868,
+    "adv_at_end_usd": 1901956
+   },
+   {
+    "symbol": "HIGHUSDT",
+    "last_bar": "2026-06-19",
+    "ret_last_30d": -0.8152173913043478,
+    "adv_at_end_usd": 1009590
+   },
+   {
+    "symbol": "HOOKUSDT",
+    "last_bar": "2026-04-01",
+    "ret_last_30d": -0.6578947368421053,
+    "adv_at_end_usd": 782831
+   },
+   {
+    "symbol": "ICXUSDT",
+    "last_bar": "2026-09-03",
+    "ret_last_30d": -0.6088372093023255,
+    "adv_at_end_usd": 155759
+   },
+   {
+    "symbol": "IDEXUSDT",
+    "last_bar": "2026-04-01",
+    "ret_last_30d": -0.7064896755162242,
+    "adv_at_end_usd": 380229
+   },
+   {
+    "symbol": "KEYUSDT",
+    "last_bar": "2024-12-10",
+    "ret_last_30d": -0.6652417846647074,
+    "adv_at_end_usd": 4398744
+   },
+   {
+    "symbol": "LENDUSDT",
+    "last_bar": "2020-10-12",
+    "ret_last_30d": -0.32568963708831544,
+    "adv_at_end_usd": 11343173
+   },
+   {
+    "symbol": "LEVERUSDT",
+    "last_bar": "2025-07-04",
+    "ret_last_30d": -0.6153846153846154,
+    "adv_at_end_usd": 767570
+   },
+   {
+    "symbol": "LINAUSDT",
+    "last_bar": "2025-03-28",
+    "ret_last_30d": -0.8530950305143854,
+    "adv_at_end_usd": 1905851
+   },
+   {
+    "symbol": "LOOMUSDT",
+    "last_bar": "2024-08-26",
+    "ret_last_30d": -0.21853769006793922,
+    "adv_at_end_usd": 921203
+   },
+   {
+    "symbol": "LRCUSDT",
+    "last_bar": "2026-04-01",
+    "ret_last_30d": -0.39581993569131824,
+    "adv_at_end_usd": 832964
+   },
+   {
+    "symbol": "MATICUSDT",
+    "last_bar": "2024-09-10",
+    "ret_last_30d": -0.05856079404466508,
+    "adv_at_end_usd": 30074860
+   },
+   {
+    "symbol": "MBOXUSDT",
+    "last_bar": "2026-06-19",
+    "ret_last_30d": -0.817391304347826,
+    "adv_at_end_usd": 748785
+   },
+   {
+    "symbol": "MKRUSDT",
+    "last_bar": "2025-09-15",
+    "ret_last_30d": 0.015054846653234977,
+    "adv_at_end_usd": 7296063
+   },
+   {
+    "symbol": "NPXSUSDT",
+    "last_bar": "2021-04-05",
+    "ret_last_30d": 2.4651518138801265,
+    "adv_at_end_usd": 104419521
+   },
+   {
+    "symbol": "OMGUSDT",
+    "last_bar": "2024-06-17",
+    "ret_last_30d": -0.4240601503759399,
+    "adv_at_end_usd": 1907347
+   },
+   {
+    "symbol": "OMUSDT",
+    "last_bar": "2026-03-02",
+    "ret_last_30d": 0.319526627218935,
+    "adv_at_end_usd": 2232858
+   },
+   {
+    "symbol": "PERPUSDT",
+    "last_bar": "2025-11-12",
+    "ret_last_30d": -0.4851729818780889,
+    "adv_at_end_usd": 601211
+   },
+   {
+    "symbol": "REEFUSDT",
+    "last_bar": "2024-08-26",
+    "ret_last_30d": -0.5348208248816768,
+    "adv_at_end_usd": 1668639
+   },
+   {
+    "symbol": "RENUSDT",
+    "last_bar": "2024-12-10",
+    "ret_last_30d": 0.07738845475170164,
+    "adv_at_end_usd": 3650399
+   },
+   {
+    "symbol": "RNDRUSDT",
+    "last_bar": "2024-07-22",
+    "ret_last_30d": -0.04236480043590796,
+    "adv_at_end_usd": 30486909
+   },
+   {
+    "symbol": "SRMUSDT",
+    "last_bar": "2022-11-28",
+    "ret_last_30d": -0.6967493796526054,
+    "adv_at_end_usd": 5652958
+   },
+   {
+    "symbol": "STMXUSDT",
+    "last_bar": "2025-02-24",
+    "ret_last_30d": -0.15478615071283108,
+    "adv_at_end_usd": 1531491
+   },
+   {
+    "symbol": "STORJUSDT",
+    "last_bar": "2026-09-03",
+    "ret_last_30d": -0.32272727272727264,
+    "adv_at_end_usd": 454718
+   },
+   {
+    "symbol": "STPTUSDT",
+    "last_bar": "2025-05-19",
+    "ret_last_30d": 0.5493949394939495,
+    "adv_at_end_usd": 2742700
+   },
+   {
+    "symbol": "SXPUSDT",
+    "last_bar": "2026-04-01",
+    "ret_last_30d": -0.8894472361809045,
+    "adv_at_end_usd": 1310510
+   },
+   {
+    "symbol": "TOMOUSDT",
+    "last_bar": "2023-11-20",
+    "ret_last_30d": -0.07311020189147499,
+    "adv_at_end_usd": 8643538
+   },
+   {
+    "symbol": "TONUSDT",
+    "last_bar": "2026-06-30",
+    "ret_last_30d": -0.15567282321899734,
+    "adv_at_end_usd": 14222569
+   },
+   {
+    "symbol": "TROYUSDT",
+    "last_bar": "2025-04-16",
+    "ret_last_30d": -0.9495982468955442,
+    "adv_at_end_usd": 1797888
+   },
+   {
+    "symbol": "TRUUSDT",
+    "last_bar": "2026-04-28",
+    "ret_last_30d": -0.4772727272727273,
+    "adv_at_end_usd": 1157861
+   },
+   {
+    "symbol": "UNFIUSDT",
+    "last_bar": "2024-11-06",
+    "ret_last_30d": -0.47678501755754976,
+    "adv_at_end_usd": 5391704
+   },
+   {
+    "symbol": "VGXUSDT",
+    "last_bar": "2024-08-26",
+    "ret_last_30d": -0.7524071526822559,
+    "adv_at_end_usd": 2421702
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "last_bar": "2024-06-17",
+    "ret_last_30d": -0.572846367606193,
+    "adv_at_end_usd": 3533055
+   },
+   {
+    "symbol": "XEMUSDT",
+    "last_bar": "2024-06-17",
+    "ret_last_30d": -0.5882352941176472,
+    "adv_at_end_usd": 1078664
+   },
+   {
+    "symbol": "XMRUSDT",
+    "last_bar": "2024-02-20",
+    "ret_last_30d": -0.2468274111675126,
+    "adv_at_end_usd": 13195042
+   },
+   {
+    "symbol": "YFIIUSDT",
+    "last_bar": "2023-08-22",
+    "ret_last_30d": -0.43922225083698174,
+    "adv_at_end_usd": 425766
+   }
+  ]
+ },
+ "ms_to_us_switch_btc_days_present": [
+  "2024-12-25",
+  "2024-12-26",
+  "2024-12-27",
+  "2024-12-28",
+  "2024-12-29",
+  "2024-12-30",
+  "2024-12-31",
+  "2025-01-01",
+  "2025-01-02",
+  "2025-01-03",
+  "2025-01-04",
+  "2025-01-05",
+  "2025-01-06",
+  "2025-01-07"
+ ],
+ "next_open_vs_close_abs_gap": {
+  "n": 11006,
+  "median": 8.42459983152466e-05,
+  "p99": 0.0017730496453900457,
+  "max": 0.01449275362318847,
+  "share_over_1pct": 0.00018171906232963838
+ },
+ "listing_rule": "a symbol enters the universe only after 90 good daily bars"
+}

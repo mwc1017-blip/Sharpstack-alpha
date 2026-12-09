@@ -1,0 +1,99 @@
+{
+ "T_days": 2526,
+ "trials": 60,
+ "effective_trials_eigen": 1.9031369163242038,
+ "mean_pairwise_corr": 0.7047442929835502,
+ "expected_max_sr_annualized": {
+  "a_engine_N60_crossvar": 1.1633744644224466,
+  "b_Neff_crossvar": 0.2578179233392318,
+  "c1_N60_analytic_1overT": 0.8915283207075251,
+  "c2_Neff_analytic_1overT": 0.19757351332018108,
+  "d_montecarlo_joint_block_bootstrap": 0.4288785668482624
+ },
+ "reproduction": {
+  "breakout": {
+   "sharpe_engine": 1.0511316642532145,
+   "sharpe_independent": 1.051131701754454,
+   "psr0_engine": 0.9942104860498628,
+   "psr0_independent": 0.994210081680405,
+   "dsr_engine": 0.9241892352447894
+  },
+  "tsmom_btc": {
+   "sharpe_engine": 1.1375909792108827,
+   "sharpe_independent": 1.1375910517060142,
+   "psr0_engine": 0.9974780788009463,
+   "psr0_independent": 0.997478252243899,
+   "dsr_engine": 0.9539717740223607
+  },
+  "xs_mom": {
+   "sharpe_engine": 0.8510882596966491,
+   "sharpe_independent": 0.8510882680235204,
+   "psr0_engine": 0.9810077925912781,
+   "psr0_independent": 0.9810078519760707,
+   "dsr_engine": 0.8334028434822055
+  },
+  "xs_rev": {
+   "sharpe_engine": 0.09330341325226453,
+   "sharpe_independent": 0.09330344360606634,
+   "psr0_engine": 0.5896573379348367,
+   "psr0_independent": 0.5896572818929846,
+   "dsr_engine": 0.19033054996906962
+  }
+ },
+ "dsr_by_bar": {
+  "breakout": {
+   "a_engine_N60_crossvar": 0.39373628301882824,
+   "b_Neff_crossvar": 0.9716390345900595,
+   "c1_N60_analytic_1overT": 0.6492694067085606,
+   "c2_Neff_analytic_1overT": 0.9798249817571479,
+   "d_montecarlo_joint_block_bootstrap": 0.9324879141739715
+  },
+  "tsmom_btc": {
+   "a_engine_N60_crossvar": 0.4746611121851074,
+   "b_Neff_crossvar": 0.9849473827538946,
+   "c1_N60_analytic_1overT": 0.7279292066722677,
+   "c2_Neff_analytic_1overT": 0.9897538471044346,
+   "d_montecarlo_joint_block_bootstrap": 0.9596836262469391
+  },
+  "xs_mom": {
+   "a_engine_N60_crossvar": 0.22321512953811923,
+   "b_Neff_crossvar": 0.9259734445781416,
+   "c1_N60_analytic_1overT": 0.46072943566431246,
+   "c2_Neff_analytic_1overT": 0.9444561765775417,
+   "d_montecarlo_joint_block_bootstrap": 0.848350004276512
+  },
+  "xs_rev": {
+   "a_engine_N60_crossvar": 0.00466744362696897,
+   "b_Neff_crossvar": 0.3447043937382871,
+   "c1_N60_analytic_1overT": 0.026242160217137434,
+   "c2_Neff_analytic_1overT": 0.40001632093472844,
+   "d_montecarlo_joint_block_bootstrap": 0.2074738464671707
+  }
+ },
+ "montecarlo_max_sr_ann_p95": 1.009408084292029,
+ "excess_vs_btc": {
+  "mc_bar_ann": 0.5202035527501602,
+  "families": {
+   "breakout": {
+    "excess_sharpe_ann": -0.154443220827324,
+    "psr_vs_0": 0.35381605132776317,
+    "dsr_mc": 0.05068365346581649
+   },
+   "tsmom_btc": {
+    "excess_sharpe_ann": -0.29557764524170926,
+    "psr_vs_0": 0.2395791574052274,
+    "dsr_mc": 0.025403765442847615
+   },
+   "xs_mom": {
+    "excess_sharpe_ann": 0.21042282863757736,
+    "psr_vs_0": 0.696364249364607,
+    "dsr_mc": 0.22462663588410342
+   },
+   "xs_rev": {
+    "excess_sharpe_ann": -0.8936538381916517,
+    "psr_vs_0": 0.01470966972942278,
+    "dsr_mc": 0.0002849494566500299
+   }
+  }
+ }
+}

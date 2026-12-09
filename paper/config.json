@@ -1,0 +1,98 @@
+{
+ "book": "v2",
+ "frozen_at_utc": "2026-12-06T02:49:59Z",
+ "first_decision_close": "2026-12-06",
+ "research_run_id": "89721be11f67eacb",
+ "capital_usd": 100000,
+ "risk_limits": {
+  "max_weight": 0.35,
+  "max_gross": 1.0,
+  "min_adv": 5000000,
+  "kill_dd": 0.4
+ },
+ "max_decision_age_h": 30,
+ "fill_rule": "open of the first whole UTC hour after the decision timestamp (Binance 1h archive)",
+ "strategies": [
+  {
+   "family": "breakout",
+   "params": {
+    "entry": 55,
+    "exit": 10,
+    "stop": 0.15
+   },
+   "label": "experimental",
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "DSR_BELOW_MIN"
+   ]
+  },
+  {
+   "family": "tsmom_btc",
+   "params": {
+    "sma": 50
+   },
+   "label": "experimental",
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "DSR_BELOW_MIN"
+   ]
+  },
+  {
+   "family": "xs_mom",
+   "params": {
+    "k": 5,
+    "lookback": 14,
+    "trend_filter": true
+   },
+   "label": "experimental",
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
+    "DSR_BELOW_MIN",
+    "DRAWDOWN_ABOVE_MAX"
+   ]
+  },
+  {
+   "family": "xs_rev",
+   "params": {
+    "k": 10,
+    "lookback": 7,
+    "rebalance": 7
+   },
+   "label": "experimental",
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "OOS_SHARPE_BELOW_MIN",
+    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
+    "OOS_SHARPE_NOT_ABOVE_BENCH_EW_UNIVERSE",
+    "DSR_BELOW_MIN",
+    "NOT_BETTER_THAN_RANDOM_SELECTION",
+    "HOLDOUT_SHARPE_NOT_POSITIVE",
+    "FAILS_2X_COST_STRESS",
+    "DRAWDOWN_ABOVE_MAX"
+   ]
+  },
+  {
+   "family": "bench_cash",
+   "params": {},
+   "label": "benchmark",
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  },
+  {
+   "family": "bench_btc_hold",
+   "params": {},
+   "label": "benchmark",
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  },
+  {
+   "family": "bench_ew_universe",
+   "params": {},
+   "label": "benchmark",
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  }
+ ],
+ "config_sha256": "6ef2fc80a65f30a7ca6e0243e9c59d0789d010f66622799e6b5635af9c30a2d9"
+}

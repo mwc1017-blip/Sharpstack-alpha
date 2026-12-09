@@ -145,3 +145,61 @@ def summary(rets, trades=None):
         out["round_trips"] = len(closed)
         out["win_rate"] = len(wins) / len(closed) if closed else 0.0
     return out
+
+
+def _block_stats(series, block):
+    n = min(len(s) for s in series)
+    out = []
+    for s in series:
+        s = s[:n]
+        m = sum(s) / n
+        z = [x - m for x in s]
+        c1, c2 = [0.0], [0.0]
+        for x in z:
+            c1.append(c1[-1] + x)
+            c2.append(c2[-1] + x * x)
+        out.append(([c1[j + block] - c1[j] for j in range(n - block)], [c2[j + block] - c2[j] for j in range(n - block)]))
+    return n, out
+
+
+def null_max_sr_draws(series: list[list[float]], block: int = 20, reps: int = 500, seed: int = 20261206) -> list[float]:
+    """Null distribution of the maximum per-period Sharpe across trials: every trial is demeaned
+    (null of no edge) and the whole matrix is resampled with the SAME moving blocks, which keeps
+    cross-trial correlation, serial dependence within blocks, the empirical (fat-tailed)
+    distribution and the sample length. Standard library only (precomputed block sums)."""
+    n, bs = _block_stats(series, block)
+    if n < 2 * block:
+        return [0.0] * reps
+    rng = random.Random(seed)
+    k = -(-n // block)
+    tn = k * block
+    out = []
+    for _ in range(reps):
+        js = [rng.randrange(0, n - block) for _ in range(k)]
+        best = -1e9
+        for b1, b2 in bs:
+            s1 = sum(b1[j] for j in js)
+            s2 = sum(b2[j] for j in js)
+            mu = s1 / tn
+            var = (s2 - tn * mu * mu) / (tn - 1)
+            if var > 0:
+                best = max(best, mu / math.sqrt(var))
+        out.append(best)
+    return out
+
+
+def mc_expected_max_sr(series, block=20, reps=500, seed=20261206) -> float:
+    d = null_max_sr_draws(series, block, reps, seed)
+    return sum(d) / len(d)
+
+
+def reality_check_pvalue(series: list[list[float]], candidate: int | None = None, block: int = 20,
+                         reps: int = 500, seed: int = 20261206) -> float:
+    """White's Reality Check with a joint moving-block bootstrap, on studentized Sharpe.
+    p = P(max over all trials of null Sharpe >= observed Sharpe of the candidate) where the
+    candidate defaults to the best trial. Multiple testing is the max over every trial given."""
+    n = min(len(s) for s in series)
+    obs = [sharpe(s[:n], annualize=False) for s in series]
+    c = max(range(len(series)), key=lambda j: obs[j]) if candidate is None else candidate
+    d = null_max_sr_draws(series, block, reps, seed)
+    return (1 + sum(1 for x in d if x >= obs[c])) / (reps + 1)

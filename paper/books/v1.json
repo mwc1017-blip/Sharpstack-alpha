@@ -1,0 +1,88 @@
+{
+ "frozen_at_utc": "2026-12-06T02:30:54Z",
+ "first_decision_close": "2026-12-06",
+ "research_run_id": "97ef015d56cdb8bb",
+ "capital_usd": 100000,
+ "risk_limits": {
+  "max_weight": 0.35,
+  "max_gross": 1.0,
+  "min_adv": 5000000,
+  "kill_dd": 0.4
+ },
+ "strategies": [
+  {
+   "family": "breakout",
+   "params": {
+    "entry": 55,
+    "exit": 10,
+    "stop": 0.15
+   },
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "DSR_BELOW_MIN"
+   ]
+  },
+  {
+   "family": "tsmom_btc",
+   "params": {
+    "sma": 50
+   },
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "DSR_BELOW_MIN"
+   ]
+  },
+  {
+   "family": "xs_mom",
+   "params": {
+    "k": 5,
+    "lookback": 14,
+    "trend_filter": true
+   },
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
+    "DSR_BELOW_MIN",
+    "DRAWDOWN_ABOVE_MAX"
+   ]
+  },
+  {
+   "family": "xs_rev",
+   "params": {
+    "k": 10,
+    "lookback": 7,
+    "rebalance": 7
+   },
+   "research_verdict": "rejected",
+   "research_reasons": [
+    "OOS_SHARPE_BELOW_MIN",
+    "OOS_SHARPE_NOT_ABOVE_BENCH_BTC_HOLD",
+    "OOS_SHARPE_NOT_ABOVE_BENCH_EW_UNIVERSE",
+    "DSR_BELOW_MIN",
+    "NOT_BETTER_THAN_RANDOM_SELECTION",
+    "HOLDOUT_SHARPE_NOT_POSITIVE",
+    "FAILS_2X_COST_STRESS",
+    "DRAWDOWN_ABOVE_MAX"
+   ]
+  },
+  {
+   "family": "bench_cash",
+   "params": {},
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  },
+  {
+   "family": "bench_btc_hold",
+   "params": {},
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  },
+  {
+   "family": "bench_ew_universe",
+   "params": {},
+   "research_verdict": "benchmark",
+   "research_reasons": []
+  }
+ ],
+ "config_sha256": "10a0ef6123deb1148cc1254d5a9ba88840929b07e34d12c5a72efc46463fd37a"
+}

@@ -7,14 +7,53 @@
   "switch_cost": 0.003,
   "gates": {
     "oos_sharpe_min": 0.5,
-    "oos_sharpe_must_exceed_benchmarks": ["bench_btc_hold", "bench_ew_universe"],
+    "oos_sharpe_must_exceed_benchmarks": [
+      "bench_btc_hold",
+      "bench_ew_universe"
+    ],
     "dsr_min": 0.95,
     "random_k_percentile_min": 0.95,
     "holdout_sharpe_min": 0.0,
     "stress_2x_cost_oos_sharpe_min": 0.0,
     "min_round_trips_oos": 30,
-    "max_drawdown_oos_max": 0.60
+    "max_drawdown_oos_max": 0.6,
+    "excess_dsr_min": 0.95,
+    "excess_benchmark": "bench_btc_hold",
+    "benchmark_by_family": {
+      "tsmom_btc": "bench_btc_hold",
+      "xs_mom": "bench_ew_universe",
+      "xs_rev": "bench_ew_universe",
+      "breakout": "bench_ew_universe"
+    },
+    "benchmark_exposure_matched": true,
+    "_note_v2_1": "From v2.1: the Sharpe-above-benchmark gate and the excess DSR gate use the family's own benchmark (benchmark_by_family), scaled to the strategy's average exposure for the excess series. bench_btc_hold stays a reported reference for every family; oos_sharpe_must_exceed_benchmarks and excess_benchmark are kept only to reproduce v2 verdicts. White's Reality Check p-values are reported, not gated."
   },
-  "risk_limits_paper": {"max_weight": 0.35, "max_gross": 1.0, "min_adv": 5000000, "kill_dd": 0.40},
-  "capital_paper_usd": 100000
+  "risk_limits_paper": {
+    "max_weight": 0.35,
+    "max_gross": 1.0,
+    "min_adv": 5000000,
+    "kill_dd": 0.4
+  },
+  "capital_paper_usd": 100000,
+  "version": 2.1,
+  "changes": [
+    {
+      "version": 2,
+      "date": "2026-12-06",
+      "approved_by": "Matt (decision card in the project thread, 2026-12-06T03:43Z)",
+      "reason": "Pre-merge QA showed the v1 expected-max-Sharpe bar (Bailey/Lopez de Prado with N=60 and cross-trial SR variance) ignores trial correlation (mean pairwise 0.70) and is too strict (1.16 vs 0.43 annualized). v2 uses a joint block-bootstrap Monte Carlo bar and adds an excess-over-benchmark DSR gate. Gate changed after seeing results; no family passed under v1 and none passes under v2. All v1 verdicts stay in ledger/research.jsonl."
+    },
+    {
+      "version": 2.1,
+      "date": "2026-12-06",
+      "approved_by": "Matt (project thread 2026-12-06T03:49Z: MC gate approved subject to calibration; appropriate benchmark per strategy)",
+      "reason": "Calibration of the v2 Monte Carlo gate on simulated null programmes with cross-trial correlation 0.7, AR(1) 0.1, GARCH(1,1) and t(4) tails (scripts/qa_mc_calibration.py, reports/qa/mc_calibration.json): false-positive rate 2.5-8% across sample lengths and trial counts (target 5%), so the gate itself is kept unchanged. v2.1 only changes benchmarks, at Matt's request: BTC timing is judged against BTC hold, altcoin families against the equal-weight universe, and excess return is measured against that benchmark scaled to the strategy's average exposure, with its own block-bootstrap null over every registered trial. Changed after seeing results; v1 and v2 verdicts stay in ledger/research.jsonl."
+    }
+  ],
+  "dsr_method": {
+    "name": "mc_joint_block_bootstrap",
+    "block_days": 20,
+    "reps": 500,
+    "seed": 20261206
+  }
 }

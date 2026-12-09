@@ -14,10 +14,10 @@ from dataclasses import dataclass, field
 from .market import View
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Strategy:
-    family: str
-    params: dict
+    family: str = ""
+    params: dict = field(default_factory=dict)
     kind: str = "strategy"  # or "benchmark"
     rebalance_every: int = 1
 
@@ -43,7 +43,7 @@ def _btc_trend_ok(v: View, n: int = 100) -> bool:
     return c is not None and c[-1] > _sma(c)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class TsMomBTC(Strategy):
     """Long BTC when close > SMA(n), else cash."""
 
@@ -56,7 +56,7 @@ class TsMomBTC(Strategy):
         return {"BTCUSDT": 1.0} if c[-1] > _sma(c) else {}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class XSMomentum(Strategy):
     """Weekly: hold the top-k of the liquid universe by trailing `lookback`-day return."""
 
@@ -71,7 +71,7 @@ class XSMomentum(Strategy):
         return {s: 1.0 / self.params["k"] for s in top}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class XSReversal(Strategy):
     """Every `rebalance_every` days: hold the bottom-k by trailing `lookback`-day return."""
 
@@ -84,7 +84,7 @@ class XSReversal(Strategy):
         return {s: 1.0 / self.params["k"] for s in low}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Breakout(Strategy):
     """Donchian: enter on close > prior `entry`-day high, exit on close < prior `exit`-day low
     or close below entry*(1-stop). Max 10 positions at 10% each."""
@@ -99,7 +99,9 @@ class Breakout(Strategy):
         for s in list(out):
             c = v.closes(s, self.params["exit"] + 1)
             if c is None:
-                continue  # cannot evaluate (bad/missing bar): hold, engine records it
+                out.pop(s)  # cannot evaluate the exit rule (bad/missing bar): flatten
+                entries.pop(s, None)
+                continue
             last = c[-1]
             if last < min(c[:-1]) or (stop and last < entries.get(s, last) * (1 - stop)):
                 out.pop(s)
@@ -121,7 +123,7 @@ class Breakout(Strategy):
 
 # ---------------- benchmarks ----------------
 
-@dataclass
+@dataclass(kw_only=True)
 class Cash(Strategy):
     family: str = "bench_cash"
     kind: str = "benchmark"
@@ -130,7 +132,7 @@ class Cash(Strategy):
         return {}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class HoldBTC(Strategy):
     family: str = "bench_btc_hold"
     kind: str = "benchmark"
@@ -139,7 +141,7 @@ class HoldBTC(Strategy):
         return {"BTCUSDT": 1.0}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class EqualWeight(Strategy):
     family: str = "bench_ew_universe"
     kind: str = "benchmark"
@@ -150,7 +152,7 @@ class EqualWeight(Strategy):
         return {s: 1.0 / len(u) for s in u}
 
 
-@dataclass
+@dataclass(kw_only=True)
 class RandomK(Strategy):
     """Null model for selection strategies: k random universe members, same rebalance."""
 
