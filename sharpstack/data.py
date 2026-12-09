@@ -156,6 +156,7 @@ def fetch(symbols: list[str] | None = None, workers: int = 24, daily_from: str |
 
     Returns a manifest dict that is also written to data/manifest.json.
     """
+    explicit_symbols = symbols is not None
     symbols = symbols or list_usdt_symbols()
     log(f"symbols: {len(symbols)}")
 
@@ -203,6 +204,16 @@ def fetch(symbols: list[str] | None = None, workers: int = 24, daily_from: str |
     for sym, rows in per_sym.items():
         write_bars(sym, [rows[d] for d in sorted(rows)])
     bad = {k: s for k, s in statuses.items() if s not in ("ok", "cached")}
+    if not explicit_symbols:
+        # A full fetch defines the 1d archive: drop cached 1d files it no longer uses (daily files
+        # superseded by a monthly archive, delisted symbols). Without this a restored runner cache
+        # holds files outside the manifest and `verify` fails (found in the 2026-12-09 e2e test).
+        keep = set(blobs)
+        pruned = [q for q in RAW.rglob("*.zip") if "/1d/" in q.as_posix() and "/spot/" in q.as_posix()
+                  and q.relative_to(RAW).as_posix() not in keep]
+        for q in pruned:
+            q.unlink()
+        log(f"pruned {len(pruned)} cached 1d files outside this fetch")
     manifest = {
         "source": BASE,
         "fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
