@@ -1,0 +1,125 @@
+{
+ "_note": "Venue registry for the multi-venue screen. Facts carry the date they were checked and a source; anything not checked is labelled unverified. No venue here holds keys or places orders: 'paper_path' says how SharpStack can rehearse execution there without money. Editing a venue does not change any research verdict.",
+ "checked": "2026-12-08",
+ "venues": {
+  "binance_archive": {
+   "kind": "historical data",
+   "markets": ["crypto_spot_major", "crypto_perp_signals"],
+   "data": "Spot and USD-M futures daily/monthly archives (klines, fundingRate, metrics, bookDepth), SHA-256 checksummed",
+   "cost_usd": 0, "keys": "none",
+   "paper_path": "internal SimBroker with costs.py model (10 bps fee + spread tier + sqrt impact + 5 bps latency)",
+   "round_trip_cost_bps": {"value": 30, "basis": "estimate: 2 x (10 fee + 1-5 half-spread + 5 latency) for a top-30 pair, from costs.py"},
+   "status": "operational (research only; reachable from the sandbox)",
+   "limits": "US persons cannot trade on Binance.com; used as a data source only"
+  },
+  "alpaca_paper": {
+   "kind": "broker (paper)",
+   "markets": ["us_equities_etf", "crypto_spot_major"],
+   "data": "Paper trading API; IEX-only equity data on a paper-only account; crypto 20+ assets / 56 pairs",
+   "cost_usd": 0, "keys": "paper key (Matt, optional, keychain or GitHub secret)",
+   "paper_path": "AlpacaPaperBroker (fills at NBBO, random partial fills, no slippage or impact) beside the internal book",
+   "round_trip_cost_bps": {"value": 40, "basis": "docs.alpaca.markets crypto fee tier 1: 15 maker / 25 taker; taker both legs = 50 worst case, 40 mixed; equities commission-free, spread not modelled by paper"},
+   "status": "implemented, tested offline (fake server); not run live",
+   "limits": "No crypto shorting or margin; SOL support unconfirmed; universe must not drive research (Matt, 2026-12-08)"
+  },
+  "coinbase_exchange_public": {
+   "kind": "market data (keyless)",
+   "markets": ["crypto_spot_major", "crypto_spot_alt", "cross_venue"],
+   "data": "Public products and level-2 order books, no key",
+   "cost_usd": 0, "keys": "none",
+   "paper_path": "BookPricer walk of the recorded book (QuoteSimBroker)",
+   "round_trip_cost_bps": {"value": null, "basis": "unverified: Advanced Trade fee tiers not re-checked this session"},
+   "status": "implemented collector (cex_books, venue_coverage); not run live",
+   "limits": "Advanced Trade sandbox is static mock data, so no real paper environment; a live key would need view-only scope and an IP allowlist"
+  },
+  "kraken_public": {
+   "kind": "market data (keyless)",
+   "markets": ["crypto_spot_major", "crypto_spot_alt", "cross_venue"],
+   "data": "Public AssetPairs and order books",
+   "cost_usd": 0, "keys": "none",
+   "paper_path": "BookPricer walk of the recorded book",
+   "round_trip_cost_bps": {"value": null, "basis": "unverified"},
+   "status": "implemented collector; not run live"
+  },
+  "okx_public": {
+   "kind": "market data (keyless)",
+   "markets": ["crypto_spot_major", "crypto_perp_signals", "cross_venue"],
+   "data": "Order books, current funding rate (about 3 months retained)",
+   "cost_usd": 0, "keys": "none",
+   "paper_path": "BookPricer walk of the recorded book",
+   "round_trip_cost_bps": {"value": null, "basis": "unverified"},
+   "status": "implemented collector; not run live"
+  },
+  "jupiter": {
+   "kind": "Solana DEX aggregator (keyless quotes)",
+   "markets": ["solana_new_tokens", "solana_liquid_tokens"],
+   "data": "GET api.jup.ag/swap/v2/order without taker = executable route quote only (no transaction); price/v3; tokens/v2/recent",
+   "cost_usd": 0, "keys": "none (keyless 0.5 RPS; free key 1 RPS)",
+   "paper_path": "JupiterPricer -> QuoteSimBroker: every simulated fill is a real route quote, minus a 50 bps haircut and $0.05 tx cost",
+   "round_trip_cost_bps": {"value": null, "basis": "measured per trade from quotes (priceImpact + feeBps + haircut); not a constant"},
+   "status": "implemented (jupiter_shadow E4 round trips); not run live",
+   "limits": "A quote is not a fill: no MEV, no landing failures, no priority-fee spikes; haircut is an estimate"
+  },
+  "geckoterminal": {
+   "kind": "market data (keyless)",
+   "markets": ["solana_new_tokens"],
+   "data": "networks/solana/new_pools and trending_pools (now only, no history)",
+   "cost_usd": 0, "keys": "none (about 5 calls/min)",
+   "paper_path": "n/a (discovery only)",
+   "round_trip_cost_bps": {"value": null, "basis": "n/a"},
+   "status": "implemented collector; not run live"
+  },
+  "dexscreener": {
+   "kind": "market data (keyless)",
+   "markets": ["solana_new_tokens", "solana_liquid_tokens"],
+   "data": "tokens/v1/solana: price, liquidity, volume, txns; no history API",
+   "cost_usd": 0, "keys": "none (300 req/min)",
+   "paper_path": "constant-product slippage model from recorded liquidity (E4 fallback)",
+   "round_trip_cost_bps": {"value": null, "basis": "n/a"},
+   "status": "implemented collector; not run live"
+  },
+  "solana_public_rpc": {
+   "kind": "chain data (keyless)",
+   "markets": ["solana_new_tokens", "solana_wallets"],
+   "data": "Read-only allowlist: getAccountInfo, getTokenLargestAccounts, getMultipleAccounts, getSignaturesForAddress, getTransaction",
+   "cost_usd": 0, "keys": "none (100 req/10 s per IP; not for production)",
+   "paper_path": "n/a (signals only)",
+   "round_trip_cost_bps": {"value": null, "basis": "n/a"},
+   "status": "implemented collectors (solana_safety, solana_wallets); not run live",
+   "limits": "No sendTransaction or signing methods allowed (tests/test_safety.py)"
+  },
+  "stooq": {
+   "kind": "historical data",
+   "markets": ["us_equities_etf"],
+   "data": "Daily ETF bars",
+   "cost_usd": 0, "keys": "none",
+   "paper_path": "internal SimBroker",
+   "round_trip_cost_bps": {"value": null, "basis": "unverified"},
+   "status": "planned (not built; not reachable from the sandbox)"
+  }
+ },
+ "markets": {
+  "crypto_spot_major": "BTC, ETH and top-30 spot pairs",
+  "crypto_perp_signals": "Perpetual funding, open interest, basis used as signals for spot positions (no derivatives traded)",
+  "crypto_spot_alt": "Smaller listed spot pairs",
+  "cross_venue": "Same asset on several venues at the same moment",
+  "solana_new_tokens": "Tokens first seen in new or trending pool lists",
+  "solana_liquid_tokens": "Established Solana tokens routable on Jupiter",
+  "solana_wallets": "Creator and top-holder wallet behaviour",
+  "us_equities_etf": "US-listed ETFs and equities",
+  "prediction_markets": "Kalshi, Polymarket"
+ },
+ "hypothesis_markets": {
+  "H1-funding-crowding": {"market": "crypto_spot_major", "signal_venues": ["binance_archive"], "exec_venues": ["binance_archive", "alpaca_paper"], "retro": true, "forward_days_needed": 0},
+  "H2-oi-positioning": {"market": "crypto_spot_major", "signal_venues": ["binance_archive"], "exec_venues": ["binance_archive", "alpaca_paper"], "retro": true, "forward_days_needed": 0},
+  "H3-taker-flow": {"market": "crypto_spot_major", "signal_venues": ["binance_archive"], "exec_venues": ["binance_archive"], "retro": true, "forward_days_needed": 0, "blocker": "needs the hourly engine path"},
+  "H4-listing-supply": {"market": "crypto_spot_alt", "signal_venues": ["binance_archive"], "exec_venues": ["binance_archive"], "retro": true, "forward_days_needed": 0, "blocker": "no pre-registered grid yet"},
+  "H5-prediction-market-calibration": {"market": "prediction_markets", "signal_venues": [], "exec_venues": [], "retro": false, "forward_days_needed": null, "blocker": "no collector, no grid"},
+  "H6-solana-new-token-screen": {"market": "solana_new_tokens", "signal_venues": ["geckoterminal", "solana_public_rpc", "dexscreener"], "exec_venues": ["jupiter"], "retro": false, "forward_days_needed": 90, "dataset": "jupiter_shadow"},
+  "H7-orderbook-imbalance": {"market": "crypto_spot_major", "signal_venues": ["binance_archive", "coinbase_exchange_public", "kraken_public", "okx_public"], "exec_venues": ["binance_archive"], "retro": true, "forward_days_needed": 0, "blocker": "bookDepth archive only from 2023; short OOS"},
+  "H8-sentiment": {"market": "crypto_spot_major", "signal_venues": ["binance_archive"], "exec_venues": ["binance_archive"], "retro": true, "forward_days_needed": 0, "blocker": "Fear & Greed history not reachable from the sandbox"},
+  "H9-cross-exchange": {"market": "cross_venue", "signal_venues": ["coinbase_exchange_public", "kraken_public", "okx_public"], "exec_venues": [], "retro": false, "forward_days_needed": 60, "dataset": "cex_books"},
+  "H10-wallet-behaviour": {"market": "solana_wallets", "signal_venues": ["solana_public_rpc"], "exec_venues": ["jupiter"], "retro": false, "forward_days_needed": 90, "dataset": "solana_wallets"},
+  "H11-etf-momentum-lowvol": {"market": "us_equities_etf", "signal_venues": ["stooq"], "exec_venues": ["alpaca_paper"], "retro": true, "forward_days_needed": 0, "blocker": "no equity data source reachable from the sandbox yet"}
+ }
+}

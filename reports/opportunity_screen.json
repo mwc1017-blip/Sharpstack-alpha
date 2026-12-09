@@ -1,0 +1,270 @@
+{
+ "checked": "2026-12-08",
+ "market_names": {
+  "cross_venue": "Same asset on several venues at the same moment",
+  "crypto_perp_signals": "Perpetual funding, open interest, basis used as signals for spot positions (no derivatives traded)",
+  "crypto_spot_alt": "Smaller listed spot pairs",
+  "crypto_spot_major": "BTC, ETH and top-30 spot pairs",
+  "prediction_markets": "Kalshi, Polymarket",
+  "solana_liquid_tokens": "Established Solana tokens routable on Jupiter",
+  "solana_new_tokens": "Tokens first seen in new or trending pool lists",
+  "solana_wallets": "Creator and top-holder wallet behaviour",
+  "us_equities_etf": "US-listed ETFs and equities"
+ },
+ "markets": {
+  "cross_venue": [
+   "H9-cross-exchange"
+  ],
+  "crypto_spot_alt": [
+   "H4-listing-supply"
+  ],
+  "crypto_spot_major": [
+   "H1-funding-crowding",
+   "H2-oi-positioning",
+   "H3-taker-flow",
+   "H7-orderbook-imbalance",
+   "H8-sentiment"
+  ],
+  "prediction_markets": [
+   "H5-prediction-market-calibration"
+  ],
+  "solana_new_tokens": [
+   "H6-solana-new-token-screen"
+  ],
+  "solana_wallets": [
+   "H10-wallet-behaviour"
+  ],
+  "us_equities_etf": [
+   "H11-etf-momentum-lowvol"
+  ]
+ },
+ "rows": [
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive",
+    "alpaca_paper"
+   ],
+   "forward_days_needed": 0,
+   "id": "H1-funding-crowding",
+   "market": "crypto_spot_major",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "proposed",
+   "tier": "testable_now",
+   "trials": 6,
+   "why": "6 trials pre-registered"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive",
+    "alpaca_paper"
+   ],
+   "forward_days_needed": 0,
+   "id": "H2-oi-positioning",
+   "market": "crypto_spot_major",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "proposed",
+   "tier": "testable_now",
+   "trials": 6,
+   "why": "6 trials pre-registered"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "alpaca_paper"
+   ],
+   "forward_days_needed": 0,
+   "id": "H11-etf-momentum-lowvol",
+   "market": "us_equities_etf",
+   "paper_executable": true,
+   "round_trip_cost_bps": 40,
+   "signal_venues": [
+    "stooq"
+   ],
+   "status": "proposed",
+   "tier": "build_needed",
+   "trials": null,
+   "why": "no equity data source reachable from the sandbox yet"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive"
+   ],
+   "forward_days_needed": 0,
+   "id": "H3-taker-flow",
+   "market": "crypto_spot_major",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "proposed",
+   "tier": "build_needed",
+   "trials": 6,
+   "why": "needs the hourly engine path"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive"
+   ],
+   "forward_days_needed": 0,
+   "id": "H4-listing-supply",
+   "market": "crypto_spot_alt",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "proposed",
+   "tier": "build_needed",
+   "trials": null,
+   "why": "no pre-registered grid yet"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive"
+   ],
+   "forward_days_needed": 0,
+   "id": "H7-orderbook-imbalance",
+   "market": "crypto_spot_major",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive",
+    "coinbase_exchange_public",
+    "kraken_public",
+    "okx_public"
+   ],
+   "status": "data_collection",
+   "tier": "build_needed",
+   "trials": 4,
+   "why": "bookDepth archive only from 2023; short OOS"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "binance_archive"
+   ],
+   "forward_days_needed": 0,
+   "id": "H8-sentiment",
+   "market": "crypto_spot_major",
+   "paper_executable": true,
+   "round_trip_cost_bps": 30,
+   "signal_venues": [
+    "binance_archive"
+   ],
+   "status": "data_collection",
+   "tier": "build_needed",
+   "trials": 4,
+   "why": "Fear & Greed history not reachable from the sandbox"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [],
+   "forward_days_needed": 60,
+   "id": "H9-cross-exchange",
+   "market": "cross_venue",
+   "paper_executable": false,
+   "round_trip_cost_bps": null,
+   "signal_venues": [
+    "coinbase_exchange_public",
+    "kraken_public",
+    "okx_public"
+   ],
+   "status": "data_collection",
+   "tier": "recording",
+   "trials": null,
+   "why": "0 of 60 days recorded (60 to first look)"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "jupiter"
+   ],
+   "forward_days_needed": 90,
+   "id": "H10-wallet-behaviour",
+   "market": "solana_wallets",
+   "paper_executable": true,
+   "round_trip_cost_bps": null,
+   "signal_venues": [
+    "solana_public_rpc"
+   ],
+   "status": "parked",
+   "tier": "recording",
+   "trials": null,
+   "why": "0 of 90 days recorded (90 to first look)"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [
+    "jupiter"
+   ],
+   "forward_days_needed": 90,
+   "id": "H6-solana-new-token-screen",
+   "market": "solana_new_tokens",
+   "paper_executable": true,
+   "round_trip_cost_bps": null,
+   "signal_venues": [
+    "geckoterminal",
+    "solana_public_rpc",
+    "dexscreener"
+   ],
+   "status": "data_collection",
+   "tier": "recording",
+   "trials": 8,
+   "why": "0 of 90 days recorded (90 to first look)"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [],
+   "forward_days_needed": null,
+   "id": "H5-prediction-market-calibration",
+   "market": "prediction_markets",
+   "paper_executable": false,
+   "round_trip_cost_bps": null,
+   "signal_venues": [],
+   "status": "proposed",
+   "tier": "not_started",
+   "trials": null,
+   "why": "no collector, no grid"
+  },
+  {
+   "cost_usd": 0,
+   "days_recorded": 0,
+   "exec_venues": [],
+   "forward_days_needed": null,
+   "id": "H0-price-trend-and-xs",
+   "market": null,
+   "paper_executable": false,
+   "round_trip_cost_bps": null,
+   "signal_venues": [],
+   "status": "rejected",
+   "tier": "rejected",
+   "trials": 60,
+   "why": "0 of 4 passed (research run 89721be11f67eacb). No excess return over BTC buy-and-hold."
+  }
+ ]
+}
