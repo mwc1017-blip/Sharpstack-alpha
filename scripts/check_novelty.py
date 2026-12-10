@@ -89,7 +89,7 @@ def fingerprint(cls) -> dict:
 def grid_by_family() -> dict[str, dict]:
     from sharpstack.strategies import research_grid
     out: dict[str, dict] = {}
-    for s in research_grid():
+    for s in research_grid(include_submissions=False):   # submissions: sharpstack/submissions.py
         e = out.setdefault(s.family, {"cls": type(s), "params": []})
         e["params"].append(s.params)
     for e in out.values():

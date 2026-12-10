@@ -100,6 +100,20 @@ class TestNoLiveTrading(unittest.TestCase):
                 self.assertIn("environment: alpaca-paper", text)
                 self.assertNotRegex(text, r"(?<!paper-)api\.alpaca\.markets")
                 continue
+            if wf.name == "research-loop.yml":
+                # Two-repo separation: one read-only token for the research repo, only in the job that
+                # runs nothing from it, behind an environment Matt restricts to main.
+                self.assertEqual(set(re.findall(r"secrets\.([A-Z_]+)", text)), {"RESEARCH_REPO_TOKEN"})
+                fetch = text.split("fetch-research:", 1)[1].split("\n  loop:", 1)[0]
+                loop = text.split("\n  loop:", 1)[1].split("\n  publish-research:", 1)[0]
+                publish = text.split("\n  publish-research:", 1)[1]
+                self.assertNotIn("secrets.", loop)          # untrusted code runs only in this job
+                for job in (fetch, publish):
+                    self.assertIn("secrets.RESEARCH_REPO_TOKEN", job)
+                    self.assertIn("environment: research-repo", job)
+                    self.assertNotIn("python", job)         # nothing is executed where the token is
+                    self.assertIn("sharpstack-research.git", job)
+                continue
             self.assertNotIn("secrets.", text, wf.name)
             self.assertNotRegex(text, r"permissions:[\s\S]*(id-token|packages|deployments):\s*write", wf.name)
 

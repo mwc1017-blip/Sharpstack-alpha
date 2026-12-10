@@ -20,7 +20,29 @@ concurrency:
   group: main-writer       # shared with paper-step
   cancel-in-progress: false
 jobs:
+  # Research repository (untrusted, governance option B). Only fetch-research and publish-research
+  # hold a credential: a fine-grained token with Contents read/write on sharpstack-research ALONE
+  # (it cannot touch this repository). Neither job runs anything from the research repository; it
+  # is handled as data. Symlinks are deleted before copying. If the token or repository is missing the
+  # loop still runs, without new submissions.
+  fetch-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    environment: research-repo
+    steps:
+      - name: Clone research repository as data
+        env: {RESEARCH_TOKEN: "${{ secrets.RESEARCH_REPO_TOKEN }}"}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${RESEARCH_TOKEN}@github.com/mwc1017-blip/sharpstack-research.git" r
+          find r -type l -delete
+          mkdir -p out && cp -r r/submissions r/ledger out/ 2>/dev/null || true
+          rm -rf r
+      - uses: actions/upload-artifact@v4
+        with: {name: research-snapshot, path: out, retention-days: 7}
   loop:
+    needs: fetch-research
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -61,6 +83,14 @@ jobs:
           altdata.fetch_hourly_opens(sorted(syms))   # taker_flow_h1 fills at 01:00 UTC
           PY
         env: {SHARPSTACK_BINANCE_BASE: "https://data.binance.vision"}
+      - uses: actions/download-artifact@v4
+        if: needs.fetch-research.result == 'success'
+        with: {name: research-snapshot, path: /tmp/research-snapshot}
+      - name: Research submissions (untrusted code runs only in the sandbox; sharpstack/sandbox.py)
+        if: steps.guard.outputs.mode == 'full'
+        run: |
+          if [ -d /tmp/research-snapshot/submissions ]; then python -m sharpstack submissions import /tmp/research-snapshot; fi
+          python -m sharpstack submissions refresh
       - name: Research (all registered trials)
         if: steps.guard.outputs.mode == 'full'
         run: python -m unittest discover -s tests && python -m sharpstack research && python -m sharpstack dashboard
@@ -69,9 +99,36 @@ jobs:
       - name: Loop (screen, due analyses, queue)
         run: python -m sharpstack loop --datasets datasets && python -m sharpstack verify
       - name: Push (never merges ledgers written by another runner)
-        run: MSG="research loop $(date -u +%FT%TZ)" sh scripts/push_ledger.sh main ledger/research.jsonl reports
+        run: MSG="research loop $(date -u +%FT%TZ)" sh scripts/push_ledger.sh main ledger/research.jsonl reports research
         env: {GIT_AUTHOR_NAME: sharpstack-bot, GIT_AUTHOR_EMAIL: sharpstack-bot@users.noreply.github.com,
               GIT_COMMITTER_NAME: sharpstack-bot, GIT_COMMITTER_EMAIL: sharpstack-bot@users.noreply.github.com}
       - name: Failure summary
         if: failure()
         run: echo "research-loop failed; no retry." >> "$GITHUB_STEP_SUMMARY"
+  # Publishes the core's verified state to the research repository's `core-snapshot` branch, so the
+  # research task (which cannot see this repository) works from current results. Runs only after a
+  # successful loop; runs nothing from the research repository.
+  publish-research:
+    needs: loop
+    if: needs.loop.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: read}
+    environment: research-repo
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, persist-credentials: false}
+      - name: Push core snapshot
+        env: {RESEARCH_TOKEN: "${{ secrets.RESEARCH_REPO_TOKEN }}",
+              GIT_AUTHOR_NAME: sharpstack-bot, GIT_AUTHOR_EMAIL: sharpstack-bot@users.noreply.github.com,
+              GIT_COMMITTER_NAME: sharpstack-bot, GIT_COMMITTER_EMAIL: sharpstack-bot@users.noreply.github.com}
+        run: |
+          mkdir snap && cd snap && git init -q -b core-snapshot
+          mkdir -p ledger reports research config docs
+          cp ../ledger/research.jsonl ledger/ && cp ../reports/research.json ../reports/research_loop.json ../reports/research_queue.md reports/
+          cp ../research/hypotheses.json ../research/rejected_registry.json research/
+          cp ../research/submissions_registry.json research/ 2>/dev/null || true
+          cp ../config/gates.json config/ && cp ../docs/PROMOTION_CRITERIA.md ../docs/PHASE2.md docs/
+          git add -A && git commit -q -m "core snapshot $(date -u +%FT%TZ) from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${RESEARCH_TOKEN}@github.com/mwc1017-blip/sharpstack-research.git" HEAD:core-snapshot
+

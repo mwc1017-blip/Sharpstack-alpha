@@ -260,8 +260,9 @@ class RandomK(Strategy):
         return {s: 1.0 / self.params["k"] for s in pick}
 
 
-def research_grid() -> list[Strategy]:
-    """Every strategy configuration that counts as a trial. Declared before results."""
+def research_grid(include_submissions: bool = True) -> list[Strategy]:
+    """Every strategy configuration that counts as a trial. Declared before results.
+    Registered research-repository submissions (sharpstack/submissions.py) are appended."""
     out: list[Strategy] = []
     for n in (20, 50, 100, 200):
         out.append(TsMomBTC(params={"sma": n}))
@@ -291,6 +292,9 @@ def research_grid() -> list[Strategy]:
     # H12 cross-sectional funding positioning (research task), 2026-12-08: +4 trials (86 -> 90)
     for k, lb in itertools.product((5, 10), (7, 30)):
         out.append(FundingXS(params={"k": k, "lookback_d": lb}))
+    if include_submissions:
+        from .submissions import strategies as submitted
+        out += submitted()
     return out
 
 

@@ -53,6 +53,11 @@ def _expo(res) -> dict:
 def family_benchmark(fam: str) -> str:
     """The benchmark a family is judged against (gates v2.1): BTC for BTC timing, the
     equal-weight liquid universe for altcoin strategies. BTC hold stays a reported reference."""
+    if fam.startswith("sub_"):
+        from .submissions import load_registry
+        for s in load_registry()["submissions"]:
+            if s["family"] == fam:
+                return s["benchmark"]
     return GATES["gates"].get("benchmark_by_family", {}).get(fam, GATES["gates"]["excess_benchmark"])
 
 
@@ -205,7 +210,8 @@ def run(log=print, n_random=40) -> dict:
         htrades = [t for t in results[hpick.id].trades if t["closed"] and t["closed"] >= g["holdout_start"]]
         # selection null
         rand_pct = None
-        if fam in ("xs_mom", "xs_rev", "breakout", "taker_flow", "taker_flow_h1", "funding_xs"):
+        if fam in ("xs_mom", "xs_rev", "breakout", "taker_flow", "taker_flow_h1", "funding_xs") or (
+                fam.startswith("sub_") and "k" in hpick.params):
             k = hpick.params.get("k", 10)
             rb = hpick.rebalance_every if fam != "breakout" else 7
             srs = []
@@ -248,6 +254,11 @@ def run(log=print, n_random=40) -> dict:
                 stitched, report["benchmarks"]["bench_btc_hold"]["oos_series"]),
         }
         fam_rep["verdict"], fam_rep["reasons"] = _verdict(fam_rep, report["benchmarks"])
+        if fam.startswith("sub_"):  # research-repo submission: prospective holdout (submissions.py)
+            from .submissions import prospective_reason
+            why = prospective_reason(fam, latest)
+            if why:
+                fam_rep["verdict"], fam_rep["reasons"] = "rejected", fam_rep["reasons"] + [why]
         report["families"][fam] = fam_rep
         ledger.append("strategy_accepted" if fam_rep["verdict"] == "accepted_for_paper" else "strategy_rejected",
                       {"run_id": run_id, "family": fam, "reasons": fam_rep["reasons"], "benchmark": fb,
