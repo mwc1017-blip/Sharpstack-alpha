@@ -1,6 +1,8 @@
 # Capital Management Policy (DRAFT for Matt's approval)
 
-Status: **draft, 2026-12-08; not in force until Matt approves it.** Applies to every account that
+Status: **draft, revision 2 (2026-12-10, Matt's 13:11Z changes); not in force until Matt approves it.
+These are future authorization limits, not permission to deploy capital: no real capital, live key
+or live order exists until a strategy completes every promotion stage and Matt authorizes it in writing.** Applies to every account that
 SharpStack operates, paper or live. The rules marked **[code]** are enforced by
 `sharpstack/capital/` and covered by tests. The rest are Matt's own commitments; the code can't
 enforce them.
@@ -20,10 +22,28 @@ enforce them.
    derivatives. **[code: limits that allow them fail validation]**
 3. Per-position, per-order, daily-turnover and orders-per-day caps in the limits file. **[code]**
 4. Total live capital across all SharpStack accounts: Matt sets an absolute ceiling before stage 4.
-   Proposal: start at $1,000; the ceiling should be an amount whose total loss would not affect his
-   finances or decisions.
+   Initial experimental capital: **$100–$250**, only if the strategy is economically feasible at that
+   size (promotion criterion 1.7b and shadow stage at that size) and with Matt's separate written
+   approval. Feasibility note (capital tiers, 2026-12-09): at $100–$250 only low-turnover single-asset
+   strategies survive venue minimums and fees; multi-asset rotation needs roughly $500–$5,000.
 5. Limits take effect only if Matt approved that exact file (SHA-256). Any change needs a new
    approval. **[code]**
+
+## 2b. Live risk limits (provisional, for the first live account)
+1. Account drawdown halt: **10%** below the high-water mark; flatten and halt. **[code]**
+2. Daily loss halt: **2%** of equity in one day. **[code]**
+3. **No automatic resumption** after any risk halt: only Matt resumes, with an approval naming the
+   halt. **[code]**
+4. Capital increases: at most **50%** per approved scaling step, each a new approved limits file;
+   **no automatic capital increase** of any kind. **[code: the cap comes only from an approved file]**
+5. **No automatic transition from paper to live**: live execution is a separate adapter and limits
+   file that exist only after Matt's written authorization (promotion criteria 3.5). **[code: live
+   hosts forbidden by tests/test_safety.py]**
+6. Sizing to the limits: a live strategy is sized so its expected halt frequency is stated and
+   accepted in the review (measured on BTC 2020–2026: a 2% daily halt fires on 6.3% of days at 50%
+   exposure and 1.1% at 25%).
+7. No leverage, no margin, no shorts, no derivatives. No agent ever holds deposit, withdrawal or
+   transfer permission.
 
 ## 3. Profit retention
 1. Profits stay in the account by default. Because of 2.1, gains above the cap are not
