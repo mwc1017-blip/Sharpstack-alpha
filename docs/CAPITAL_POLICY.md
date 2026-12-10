@@ -1,6 +1,6 @@
-# Capital Management Policy (DRAFT for Matt's approval)
+# Capital Management Policy (APPROVED, revision 2)
 
-Status: **draft, revision 2 (2026-12-10, Matt's 13:11Z changes); not in force until Matt approves it.
+Status: **APPROVED by Matt, 2026-12-10 13:17Z, revision 2, as governance parameters only; in force when he merges it.**
 These are future authorization limits, not permission to deploy capital: no real capital, live key
 or live order exists until a strategy completes every promotion stage and Matt authorizes it in writing.** Applies to every account that
 SharpStack operates, paper or live. The rules marked **[code]** are enforced by

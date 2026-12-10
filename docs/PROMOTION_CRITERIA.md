@@ -1,8 +1,9 @@
-# Promotion Criteria (DRAFT for Matt's approval)
+# Promotion Criteria (APPROVED, revision 3)
 
-Status: **draft, revision 3 (2026-12-10, Matt's 13:11Z changes). PROVISIONAL governance thresholds:
-chosen as policy, not statistically optimised parameters.** Not in force until Matt approves it
-(approval = a commit changing "DRAFT" to "APPROVED" with his name and date, merged by him). Once
+Status: **APPROVED by Matt, 2026-12-10 13:17Z ("I accept the revised promotion criteria and capital
+policy, including your documented statistical objections"), revision 3; in force when he merges it.
+PROVISIONAL governance thresholds: chosen as policy, not statistically optimised parameters; not an
+authorization for live trading.** Changes follow the same route (a commit with Matt's name and date, merged by him). Once
 approved, a criterion changes only by the same route; old versions stay in git history. Criteria
 are never loosened for a strategy already under evaluation. Revision 2 is in git history.
 
