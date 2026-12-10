@@ -28,6 +28,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main(argv=None) -> int:
+    args_in = sys.argv[1:] if argv is None else argv
+    if args_in[:1] == ["submissions"]:   # research-repo submissions (sharpstack/submissions.py)
+        from .submissions import main as sub_main
+        return sub_main(args_in[1:])
     ap = argparse.ArgumentParser(prog="sharpstack")
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")

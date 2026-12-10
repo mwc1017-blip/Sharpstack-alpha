@@ -12,6 +12,7 @@ Quantitative market research and simulated trading. It never touches real money.
 6. A rejected strategy stays in the ledger and the report. Do not delete losers.
 7. AI agents may propose hypotheses (as grid entries with a written rationale) and review code. They never produce buy/sell calls, sizes or P/L numbers.
 8. No scheduled runs until Matt approves them.
+9. Code from the research repository (`sharpstack-research`) is untrusted (docs/TWO_REPO.md). Never import or run it outside `sharpstack/sandbox.py`; never give it a credential.
 
 ## Commands
 - Tests: `python3 -m unittest discover -s tests`
